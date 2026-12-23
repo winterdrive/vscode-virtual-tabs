@@ -1,3 +1,4 @@
+import * as fs from 'fs';
 import * as vscode from 'vscode';
 import { TempFoldersProvider } from './provider';
 import { TempFolderItem, TempFileItem, ScopeHeaderItem, EditorGroupItem } from './treeItems';
@@ -129,11 +130,15 @@ export class TempFoldersDragAndDropController implements vscode.TreeDragAndDropC
                         const uri = this.toDroppedUri(uriStr);
                         const stat = await vscode.workspace.fs.stat(uri);
 
-                        if (stat.type === vscode.FileType.Directory) {
+                        // vscode.FileType is a bitmask (e.g. a symlinked directory reports
+                        // Directory | SymbolicLink), so strict equality would silently skip
+                        // symlinks. Use bitwise checks, testing Directory first since a path
+                        // can't be both.
+                        if ((stat.type & vscode.FileType.Directory) !== 0) {
                             // It's a directory - recursively get all files
                             const filesInDir = await this.getFilesInDirectoryRecursive(uri);
                             allFileUris.push(...filesInDir.map(f => f.toString()));
-                        } else if (stat.type === vscode.FileType.File) {
+                        } else if ((stat.type & vscode.FileType.File) !== 0) {
                             // It's a file - add directly
                             allFileUris.push(uri.toString());
                         }
@@ -432,29 +437,48 @@ export class TempFoldersDragAndDropController implements vscode.TreeDragAndDropC
     }
 
     /**
-     * Recursively get all files in a directory
+     * Recursively get all files in a directory.
+     *
+     * `ancestors` holds the real paths of the directories currently being expanded, so a
+     * symlink pointing back at one of them is skipped instead of listing its files again.
      */
-    private async getFilesInDirectoryRecursive(dirUri: vscode.Uri): Promise<vscode.Uri[]> {
+    private async getFilesInDirectoryRecursive(
+        dirUri: vscode.Uri,
+        ancestors: string[] = []
+    ): Promise<vscode.Uri[]> {
         const files: vscode.Uri[] = [];
 
         try {
+            const isLocal = dirUri.scheme === 'file';
+            const realPath = isLocal ? await fs.promises.realpath(dirUri.fsPath) : dirUri.toString();
+            if (ancestors.includes(realPath)) {
+                return files;
+            }
             const entries = await vscode.workspace.fs.readDirectory(dirUri);
 
             for (const [name, type] of entries) {
                 const entryUri = vscode.Uri.joinPath(dirUri, name);
 
-                if (type === vscode.FileType.File) {
-                    files.push(entryUri);
-                } else if (type === vscode.FileType.Directory) {
+                // vscode.FileType is a bitmask (e.g. a symlinked directory reports
+                // Directory | SymbolicLink), so strict equality would silently skip
+                // symlinked entries. Use bitwise checks instead.
+                if ((type & vscode.FileType.Directory) !== 0) {
                     // Skip hidden directories (names starting with '.') such as .git, .github
                     // to match VS Code's native tree view behavior.
                     // Hidden files (e.g. .gitignore, .editorconfig) are still included.
                     if (name.startsWith('.')) {
                         continue;
                     }
+                    // Cycles cannot be detected without a real path, so nested directory
+                    // symlinks are only followed on the local file system.
+                    if (!isLocal && (type & vscode.FileType.SymbolicLink) !== 0) {
+                        continue;
+                    }
                     // Recursively get files from subdirectory
-                    const subFiles = await this.getFilesInDirectoryRecursive(entryUri);
+                    const subFiles = await this.getFilesInDirectoryRecursive(entryUri, [...ancestors, realPath]);
                     files.push(...subFiles);
+                } else if ((type & vscode.FileType.File) !== 0) {
+                    files.push(entryUri);
                 }
             }
         } catch (e) {

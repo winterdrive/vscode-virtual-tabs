@@ -3,8 +3,8 @@
 [繁體中文](./TESTING.zh-TW.md) | English
 
 This is the current, maintained reference for this repo's **automated** test
-suites (v0.19.0 pre-release). The current root baseline is **55 suites /
-327 tests** (51 unit suites and 4 property suites). If you find older local notes describing manual test
+suites (v0.19.1 pre-release). The current root baseline is **56 suites /
+330 tests** (52 unit suites and 4 property suites). If you find older local notes describing manual test
 checklists for specific past issues, they don't describe the actual current
 suite — don't use them to judge current behavior or coverage.
 
@@ -58,6 +58,7 @@ PromptManager's `mcp-server/`) — `mcp-server/` here is build-only (`tsc`,
 | `configReloadNotification.test.ts` | `buildReloadMessage`/`dispatchReloadNotification`: i18n message fallback chain, uses `setStatusBarMessage` (3000ms) rather than a popup on success, suppresses notification during internal saves or failed reloads |
 | `copyGroupName.test.ts` | `I18n.stripCopyPostfix`: strips a trailing "copy" postfix with/without an index, leaves non-matching names unchanged, and round-trips through `getCopyGroupName` so repeated duplication doesn't stack postfixes |
 | `dragAndDropHiddenFiles.test.ts` | Drag-drop folder expansion filters out dot-prefixed hidden folders (e.g. `.git`) while still surfacing dot-prefixed hidden *files* (e.g. `.gitignore`), and correctly skips all descendants of a hidden folder |
+| `dragAndDropSymlinkFileType.test.ts` | Dropped symlinks are recognised as files or folders, links back to a parent folder do not list files twice, and linked folders are not followed on non-local file systems |
 | `dragHandleGroups.test.ts` | `handleDrag`'s group-collection logic (built-in and custom groups, including nested sub-groups, skipping groups without an id, deduping URIs across multiple dragged groups) and `EditorGroupItem`'s per-viewColumn file collection/dedup |
 | `dragIsDescendantCycleGuard.test.ts` | `isDescendant`'s cycle guard for group drag-and-drop: direct/multi-level descendants return true, unrelated groups return false, and both a cyclic `parentGroupId` chain and a group pointing to itself terminate instead of infinite-looping |
 | `fileEntryMatcher.test.ts` | `matchesStoredFileEntry` across relative-with/without-scope-root, absolute, and `file://` URI stored-path forms, including URIs that differ in string form but resolve to the same file, and a malformed `file://` URI returns false instead of throwing |
