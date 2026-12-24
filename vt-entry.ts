@@ -20,10 +20,18 @@ import { GroupManager } from './src/core/GroupManager';
 // Utility functions
 // ──────────────────────────────────────────────
 
+function isLinkedWorktree(dir: string): boolean {
+    const gitPath = path.join(dir, '.git');
+    return fs.statSync(gitPath, { throwIfNoEntry: false })?.isFile() === true
+        && /[\\/]worktrees[\\/]/.test(fs.readFileSync(gitPath, 'utf8'));
+}
+
 function findWorkspaceRoot(): string {
     let dir = process.cwd();
     for (let i = 0; i < 10; i++) {
         if (fs.existsSync(path.join(dir, '.vscode'))) return dir;
+        // A linked worktree may live inside the main checkout, whose groups are not its own.
+        if (isLinkedWorktree(dir)) return dir;
         const parent = path.dirname(dir);
         if (parent === dir) break;
         dir = parent;

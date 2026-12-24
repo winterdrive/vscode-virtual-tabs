@@ -4,7 +4,7 @@
 
 繁體中文 | [English](./TESTING.md)
 
-這是本儲存庫 **v0.19.1 預發行版**自動化測試套件目前維護中的權威參考文件。目前根目錄基準為 **56 個套件／330 個測試**（52 個單元測試套件與 4 個屬性測試套件）。如果您發現有較舊的本地筆記描述特定過往議題的手動測試檢查清單，那些都不能反映目前實際的測試套件——請勿用來判斷目前的行為或覆蓋率。
+這是本儲存庫 **v0.19.1 預發行版**自動化測試套件目前維護中的權威參考文件。目前根目錄基準為 **63 個套件／371 個測試**（59 個單元測試套件與 4 個屬性測試套件）。如果您發現有較舊的本地筆記描述特定過往議題的手動測試檢查清單，那些都不能反映目前實際的測試套件——請勿用來判斷目前的行為或覆蓋率。
 
 若您新增、重新命名或移除測試檔案，請在同一個 PR 中一併更新本文件。
 
@@ -34,7 +34,8 @@ editorGrouper/VirtualTabs 本身）共用同一份快取，而不必各自下載
 
 本儲存庫並沒有獨立的 `mcp-server` 測試套件（不同於 PromptManager 的
 `mcp-server/`）——這裡的 `mcp-server/` 純粹只做建置（`tsc`、`esbuild`），
-沒有 `src/test/` 目錄。
+沒有 `src/test/` 目錄。打包後的伺服器由
+`src/test/unit/mcpServerWorkspace.test.ts` 透過 stdio 測試。
 
 ## 根目錄單元測試（`src/test/unit/`）
 
@@ -51,6 +52,7 @@ editorGrouper/VirtualTabs 本身）共用同一份快取，而不必各自下載
 | `builtInGroupInit.test.ts` | 內建群組的注入條件：修正後的 `!groups.some(g => g.builtIn)` 判斷式，即使使用者群組已經存在也會注入內建群組（不同於舊版有問題的 `groups.length === 0` 判斷式，本檔案也將其列為有記錄的回歸基準一併測試），並確保內建群組永遠排在第一個且不會重複注入 |
 | `builtInGroupSyncPersistence.test.ts` | 內建分頁與 editor-group topology 快照會刷新 TreeView 而不重寫設定檔；重複事件會被忽略；scoped create 與 built-in Duplicate 會先呈現 UI，再只 debounce 儲存目標 scope；multi-root Duplicate 會進入 Workspace Config，single-folder 則進入其 folder scope |
 | `commandsGetAllFilesRecursiveCycleGuard.test.ts` | 命令層的遞迴檔案收集會委派給共用且具循環防護的走訪 helper，每個巢狀檔案只回傳一次，且遇到多群組循環或自我參照循環時都能正確終止 |
+| `commandRegression.test.ts` | 透過真實的 `registerCommands`、provider 與設定檔執行日常命令：新增、重新命名、複製群組、排序、移除、複製／貼上、檔案排序、全部關閉、複製路徑與上下文。每次操作後，重新載入的 provider 必須顯示相同群組。模擬的 `Uri` 採用與 VS Code 相同的磁碟代號格式（`c%3A`） |
 | `configReloadNotification.test.ts` | `buildReloadMessage`／`dispatchReloadNotification`：i18n 訊息的備援鏈（fallback chain）、成功時使用 `setStatusBarMessage`（3000ms）而非彈出視窗通知、在內部儲存或重新載入失敗時抑制通知 |
 | `copyGroupName.test.ts` | `I18n.stripCopyPostfix`：移除結尾的「copy」後綴（不論是否帶有索引數字）、不符合格式的名稱維持不變，並透過 `getCopyGroupName` 進行往返測試，確保重複複製不會疊加後綴 |
 | `dragAndDropHiddenFiles.test.ts` | 拖放資料夾展開時會過濾掉以點號開頭的隱藏資料夾（例如 `.git`），但仍會顯示以點號開頭的隱藏*檔案*（例如 `.gitignore`），並正確跳過隱藏資料夾底下的所有子項目 |
@@ -79,6 +81,12 @@ editorGrouper/VirtualTabs 本身）共用同一份快取，而不必各自下載
 | `sendToLoadTargets.test.ts` | `SendToManager.loadSendTargets` 會清理格式錯誤的目標項目：捨棄缺少 path 或 name 的項目、捨棄 path 陣列為空或非字串的項目、當清單全部格式錯誤時回傳空陣列，並保留有效項目不變 |
 | `skillGeneratorBuildSkillBody.test.ts` | 當封裝後的 `SKILL.md` template 缺失時回報可採取行動的錯誤；成功路徑則驗證移除 frontmatter 並代入產生的 script path |
 | `sourceScopeId.test.ts` | 用於追蹤群組來源範圍的 `sourceScopeId` 欄位之注入／移除／路由邏輯：注入時不影響其他欄位、移除時會從序列化後的 JSON 中剔除該欄位，路由邏輯則會跳過 `sourceScopeId` 無效或缺失的群組 |
+| `agentsWindow.test.ts` | 以實際暫存資料夾測試 Agents Window 命令：資料夾與群組選擇、建立／重新命名／加入檔案、含子群組的路徑與上下文複製、輸入期間發生的變更，以及僅限編輯器的命令 |
+| `groupManagerConcurrency.test.ts` | 四個程序同時寫入同一份設定不會遺失群組；過期的儲存會被拒絕、遺留的鎖會被接手，暫時無法讀取的檔案不會被重設 |
+| `groupMerge.test.ts` | 群組三方合併：新增、刪除、欄位衝突、檔案清單、書籤、中繼資料、順序，以及失去父群組的子群組 |
+| `mcpServerWorkspace.test.ts` | 以 stdio 執行打包後的 MCP 伺服器：Roots 解碼與變更、不沿用先前工作階段的資料夾、`--pin-workspace`、`get_group`，以及兩個伺服器同時寫入 |
+| `providerConflictMerge.test.ts` | 以真實的 `TempFoldersProvider` 儲存路徑，測試合併其他視窗或 MCP 的變更、保留等待儲存的編輯，並補載自身儲存期間錯過的變更 |
+| `vtCliWorktree.test.ts` | `vt` CLI 會區隔主要 checkout 內 linked worktree 的群組，submodule 則仍使用外層專案 |
 
 ## 基於屬性的測試（`src/test/properties/`）
 
@@ -126,6 +134,7 @@ editorGrouper/VirtualTabs 本身）共用同一份快取，而不必各自下載
 | `autoGroupBookmarksAndBuiltIn.ui.test.ts` | 透過手動測試發現的兩個 v0.7.8 回歸問題，以端對端方式重現：（1）**#96** —— 依副檔名自動分組（Auto Group by Extension）過去只會移動檔案，不會移動其書籤，原因是 #81 的修正只動到了 MCP 工具層（`core/AutoGrouper.ts`），從未觸及 `provider.ts` 中真實的樹狀檢視命令路徑；（2）**#99** —— 從內建群組建立的自動子群組，在啟用範圍篩選時會變得不可見，一旦可見後，又會被悄悄持久化到剛好排在第一位的某個真實範圍設定中。之所以刻意撰寫成真正的端對端測試，是因為 #96/#99 當時一併加入的單元測試使用的是手動建構、搭配模擬 `vscode` 模組的 provider 測試工具——而這正是當初讓這兩個錯誤得以上線的那種漏洞類型 |
 | `dragAndDrop.ui.test.ts` | 在樹狀檢視中以真實指標拖放（W3C actions，因此會執行 VS Code 自己的樹狀拖放機制，擴充套件收到的是真正的 `DataTransfer`）：把檔案從群組 A 拖到群組 B——專案內檔案，以及在 Windows 上位於另一個磁碟的檔案（**#154**）——只會出現在 B；把群組拖進它自己的子群組或拖到自己身上，會顯示「circular nesting」／「cannot nest a group into itself」錯誤，且不會改變任何東西。內含正向對照組（不相關的群組可以正常巢狀），所以「沒有變動」不可能是「拖放根本沒發生」 |
 | `deleteFile.ui.test.ts` | 右鍵 **Delete File**：真實的右鍵選單與真實的模態確認對話框。Cancel 會讓檔案留在磁碟與群組中；**Move to Trash** 會把專案內檔案，以及在 Windows 上位於另一個磁碟的真實檔案從磁碟刪除並從群組移除。群組內的列是在該群組*底下*查找，因為開啟在編輯器中的檔案也會列在「Currently Open Files」群組下。**副作用：** 測試會建立真實檔案（`Repo-A` 底下一個，Windows 上另在 `D:\vt-ui-delete-test` 一個，結束後移除），而被刪除的檔案會留在作業系統的資源回收筒／垃圾桶 |
+| `groupActions.ui.test.ts` | 驗證群組操作的結果，而不只是選單是否存在：重新命名、複製群組、子群組、移動、含取消的移除、排序與清除、開啟／關閉全部檔案、複製 AI 上下文（會讀取並覆寫系統剪貼簿），以及其他視窗或 agent 寫入的變更，包含與本地編輯同時發生的情況 |
 
 ### `src/test/ui/selfRoot/` —— 專屬的 self-root E2E 套件
 
@@ -191,7 +200,7 @@ AI 上下文」的流程，並帶有可見的點擊漣漪提示，最後產生
   `-c` 參數固定使用 VS Code `1.96.0`**——這與本擴充套件自身的
   `engines.vscode` 相容性下限（`^1.75.0`）無關，後者才是實際出貨給
   使用者的版本。
-- **本儲存庫沒有 `mcp-server` 測試套件**——`mcp-server/` 純粹只做建置。
+- **本儲存庫沒有獨立的 `mcp-server` 測試套件**——目前只透過 stdio 測試工作區選擇、`get_group` 與同時寫入。
   若日後再次出現像 #96 這類 MCP 工具層的錯誤，請記住
   `autoGroupBookmarksAndBuiltIn.ui.test.ts` 給我們的教訓：修正 MCP
   工具層並不會自動涵蓋 `provider.ts` 中真實的樹狀檢視命令路徑，反之亦然。

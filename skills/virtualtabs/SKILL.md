@@ -31,7 +31,8 @@ excerpt for installed skills and must remain synchronized with that source.
 
 ### Core Operations
 
-- `list_groups`: List all groups with their files and metadata
+- `list_groups`: List all groups with file counts, hierarchy, and the workspace folder they belong to (`workspaceRoot`)
+- `get_group`: Get the file paths of a group and its subgroups; read the files with `read_file` to use the group as context
 - `create_group`: Create a new group (optionally nested under a parent)
 - `rename_group`: Rename an existing group
 - `move_group`: Reorder group within its current tree level

@@ -32,6 +32,7 @@ import { TempGroup } from './types.js';
 import { GroupManager } from './managers/GroupManager.js';
 import { FileManager } from './managers/FileManager.js';
 import { ProjectExplorer } from './managers/ProjectExplorer.js';
+import { PathUtils } from './utils/PathUtils.js';
 import { BookmarkManager } from './managers/BookmarkManager.js';
 import { AutoGrouper } from './managers/AutoGrouper.js';
 import { GroupTools } from './tools/groupTools.js';
@@ -53,8 +54,14 @@ const LOG_LEVEL_ORDER: LoggingLevel[] = [
 
 const TOOL_DEFS = {
   list_groups: {
-    description: 'List all groups and their summary information, including hierarchical structure.',
+    description: 'List all groups and their summary information, including hierarchical structure and the workspace folder they belong to. Use get_group for the files of a group.',
     schema: {},
+  },
+  get_group: {
+    description: 'Get the file paths of a group and all its subgroups, with custom labels and whether each file still exists. Read the files with read_file to load the group as context.',
+    schema: {
+      groupId: z.string().describe('The ID of the group.'),
+    },
   },
   create_group: {
     description: 'Create a new group (can be a top-level group or a subgroup).',
@@ -376,6 +383,10 @@ Passing large arrays in a single call risks JSON truncation and will result in \
 export class VirtualTabsMCPServer {
   private server: Server;
   private workspaceRoot?: string;
+  /** Ignore MCP Roots and stay in the folder given on the command line */
+  private readonly pinned: boolean;
+  /** The current root came from the command line, not from MCP Roots or an earlier session */
+  private rootIsExplicit: boolean;
   private currentLogLevel?: LoggingLevel = process.env.VIRTUALTABS_MCP_DEBUG ? 'debug' : undefined;
 
   // Managers
@@ -392,7 +403,9 @@ export class VirtualTabsMCPServer {
   private bookmarkTools?: BookmarkTools;
   private autoGroupTools?: AutoGroupTools;
 
-  constructor(workspaceRoot?: string) {
+  constructor(workspaceRoot?: string, options: { pinned?: boolean; fromCache?: boolean } = {}) {
+    this.pinned = options.pinned === true;
+    this.rootIsExplicit = workspaceRoot !== undefined && !options.fromCache;
     this.server = new Server(
       { name: SERVER_NAME, version: SERVER_VERSION },
       {
@@ -453,31 +466,29 @@ export class VirtualTabsMCPServer {
   }
 
   private async updateWorkspaceFromRoots(roots: Root[]): Promise<void> {
-    if (!roots || roots.length === 0) {
-      this.log('warning', 'Client did not provide any roots');
-      return;
-    }
+    if (this.pinned) return;
 
-    const firstRoot = roots[0];
-    let rootPath = firstRoot.uri;
-
-    if (rootPath.startsWith('file://')) {
-      rootPath = rootPath.slice(7);
-      if (rootPath.startsWith('/') && rootPath.charAt(2) === ':') {
-        rootPath = rootPath.slice(1);
-      }
-    }
-
-    try {
-      const stats = await fs.promises.stat(rootPath);
-      if (stats.isDirectory()) {
-        this.updateWorkspaceRoot(rootPath);
-        this.log('info', `Workspace set from MCP Roots: ${rootPath}`);
-      } else {
+    const rootUri = roots?.[0]?.uri;
+    if (rootUri) {
+      try {
+        // Root URIs are percent-encoded, e.g. file:///c%3A/project from VS Code
+        const rootPath = PathUtils.toFsPath(rootUri);
+        if ((await fs.promises.stat(rootPath)).isDirectory()) {
+          this.updateWorkspaceRoot(rootPath);
+          this.rootIsExplicit = false;
+          this.log('info', `Workspace set from MCP Roots: ${rootPath}`);
+          return;
+        }
         this.log('warning', `Root path is not a directory: ${rootPath}`);
+      } catch (error) {
+        this.log('error', `Cannot access root ${rootUri}`, error instanceof Error ? error.message : String(error));
       }
-    } catch (error) {
-      this.log('error', `Cannot access root path ${rootPath}`, error instanceof Error ? error.message : String(error));
+    }
+
+    this.log('warning', 'Client did not provide a usable root');
+    if (!this.rootIsExplicit) {
+      // The remaining root belongs to an earlier session; do not write to it by accident.
+      this.workspaceRoot = undefined;
     }
   }
 
@@ -561,6 +572,7 @@ export class VirtualTabsMCPServer {
       this.log('debug', `call_tool: ${name}`, args);
       switch (name) {
         case 'list_groups': return this.wrap(() => this.groupTools!.listGroups());
+        case 'get_group': return this.wrap(() => this.groupTools!.getGroup(this.parseArgs(TOOL_DEFS.get_group.schema, args)));
         case 'create_group': return this.wrap(() => this.groupTools!.createGroup(this.parseArgs(TOOL_DEFS.create_group.schema, args)));
         case 'rename_group': return this.wrap(() => this.groupTools!.renameGroup(this.parseArgs(TOOL_DEFS.rename_group.schema, args)));
         case 'move_group': return this.wrap(() => this.groupTools!.moveGroup(this.parseArgs(TOOL_DEFS.move_group.schema, args)));
@@ -656,6 +668,7 @@ export class VirtualTabsMCPServer {
                 isError: true,
               };
             }
+            const version = this.groupManager!.getDiskVersion() ?? 0;
             const raw = fs.existsSync(jsonPath) ? fs.readFileSync(jsonPath, 'utf-8') : '[]';
             const data = JSON.parse(raw);
             // virtualTab.json uses a bare array format: [...]
@@ -681,7 +694,7 @@ export class VirtualTabsMCPServer {
             };
             if (color) { newGroup.color = color; }
             data.push(newGroup);
-            fs.writeFileSync(jsonPath, JSON.stringify(data, null, 2), 'utf-8');
+            this.groupManager!.saveGroups(data, version);
             return {
               content: [{
                 type: 'text' as const,
@@ -812,7 +825,7 @@ export class VirtualTabsMCPServer {
       const clientVersion = this.server.getClientVersion();
       this.log('info', `Client connected: ${clientVersion?.name ?? '<unknown>'} ${clientVersion?.version ?? ''}`);
 
-      if (clientCapabilities?.roots) {
+      if (clientCapabilities?.roots && !this.pinned) {
         try {
           this.log('debug', 'Client supports MCP Roots, requesting workspace path...');
           const response = await this.server.listRoots();
@@ -828,7 +841,7 @@ export class VirtualTabsMCPServer {
           }
         }
       } else {
-        this.log('notice', 'Client does not support MCP Roots protocol');
+        this.log('notice', this.pinned ? 'Workspace is pinned; MCP Roots are ignored' : 'Client does not support MCP Roots protocol');
         if (!this.workspaceRoot) {
           this.log('error', 'Error: cannot obtain workspace path. Please specify one via command-line arguments, or use a client that supports MCP Roots.');
         } else {

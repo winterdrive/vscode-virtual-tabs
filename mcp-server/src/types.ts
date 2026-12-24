@@ -31,6 +31,16 @@ export interface GroupSummary {
 }
 
 /**
+ * One group with its files, as returned by get_group.
+ */
+export interface GroupFiles {
+  id: string;
+  name: string;
+  parentGroupId?: string;
+  files: Array<{ path: string; exists: boolean; label?: string; description?: string }>;
+}
+
+/**
  * Well-known error categories for MCP tool responses.
  */
 export enum ErrorType {

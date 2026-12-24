@@ -1,4 +1,6 @@
 import * as vscode from 'vscode';
+import * as fs from 'fs';
+import { isAgentsWindow, registerAgentsCommands } from './agentsWindow';
 import { TempFoldersProvider } from './provider';
 import { TempFoldersDragAndDropController } from './dragAndDrop';
 import { registerCommands } from './commands';
@@ -31,6 +33,12 @@ function setupWatchers(
         watcher.onDidChange(() => provider.onExternalFileChange(scopeId));
         watcher.onDidCreate(() => provider.onExternalFileChange(scopeId));
         watcher.onDidDelete(() => {
+            // Saving replaces the file, which some file systems report as a deletion.
+            const configPath = provider.getScopeConfigPath(scopeId);
+            if (configPath && fs.existsSync(configPath)) {
+                provider.onExternalFileChange(scopeId);
+                return;
+            }
             provider.resetToDefault(scopeId);
             const msg = I18n.getMessage('message.configDeleted') || 'VirtualTabs: Config file deleted. Groups reset to default.';
             vscode.window.showWarningMessage(msg);
@@ -61,8 +69,13 @@ async function deployMcpServer(context: vscode.ExtensionContext): Promise<string
         // 讀取原始 MCP server 檔案內容
         const sourceContent = await vscode.workspace.fs.readFile(sourceFile);
 
-        // 寫入穩定路徑（覆蓋舊版本）
-        await vscode.workspace.fs.writeFile(targetFile, sourceContent);
+        // 內容相同就不寫；否則先寫暫存檔再取代，避免其他視窗或 MCP 用戶端讀到寫到一半的檔案
+        const deployedContent = await Promise.resolve(vscode.workspace.fs.readFile(targetFile)).catch(() => undefined);
+        if (!deployedContent || !Buffer.from(deployedContent).equals(Buffer.from(sourceContent))) {
+            const tempFile = vscode.Uri.joinPath(targetDir, `index.${process.pid}.tmp`);
+            await vscode.workspace.fs.writeFile(tempFile, sourceContent);
+            await vscode.workspace.fs.rename(tempFile, targetFile, { overwrite: true });
+        }
 
         console.log(`[VirtualTabs] MCP server deployed to stable path: ${targetFile.fsPath}`);
         return targetFile.fsPath.replace(/\\/g, '/');
@@ -92,6 +105,12 @@ export async function activate(context: vscode.ExtensionContext) {
             }
         })
     );
+
+    // The Agents Window has no sidebar or editor tabs: offer picker-based commands only.
+    if (isAgentsWindow()) {
+        registerAgentsCommands(context);
+        return;
+    }
 
     // Create Provider and DragAndDrop controller
     const provider = new TempFoldersProvider(context);

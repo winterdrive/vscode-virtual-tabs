@@ -55,6 +55,12 @@ VirtualTabs 内置 MCP server，让 AI agent 可以管理工作区分组。当�
 
 客户端配置和 Agent Skill 安装步骤请参阅 [MCP Setup Guide](../mcp-setup.md)。
 
+### VS Code Agents Window
+
+在 [Agents Window](https://code.visualstudio.com/docs/agents/run/agents-window-configuration#_use-vs-code-extensions-in-the-agents-window) 中，可从命令面板新建和重命名组、添加文件，以及复制组的文件路径或 AI 上下文。每个命令都会先让您选择会话的文件夹或 worktree，再选择组。请将复制的内容粘贴到对话中，确认后再发送。侧边栏、书签、拖放和标签页功能仍在编辑器窗口中使用。
+
+要让 agent 使用特定 worktree 的组，请参阅 [Agents Window and worktrees](../mcp-setup.md#agents-window-and-worktrees)。
+
 ## 推荐搭配
 
 **Quick Prompt** 是 VirtualTabs 的互补工具：VirtualTabs 负责把文件按任务组织好，Quick Prompt 负责在 IDE 内记录想法与后续任务，减少 AI 辅助开发时的上下文切换。
