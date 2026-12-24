@@ -2,6 +2,11 @@
 
 All notable changes to the "VirtualTabs" extension will be documented in this file.
 
+## [0.19.1] - Symlink Drops & Dependency Updates (pre-release) - 2026-12-23
+
+- **fix(dragAndDrop):** symlinked files and folders dropped from outside VS Code are added to the group instead of being skipped silently. Links that point back to a parent folder are expanded only once; on non-local file systems, linked folders inside a dropped folder are still skipped ([#124](https://github.com/winterdrive/vscode-virtual-tabs/pull/124)).
+- **chore(deps):** update vulnerable development dependencies ([#180](https://github.com/winterdrive/vscode-virtual-tabs/pull/180)), including `cross-spawn` and `hono`.
+
 ## [0.19.0] - Custom File Labels (pre-release) - 2026-11-27
 
 - **feat(groups):** files in a custom group can carry a per-group **label** and an optional **description**, so same-named files (several `package.json` or `index.js` in a monorepo) can be told apart without showing paths. Right-click a file and choose **Edit File Label** or **Edit File Description**; blank input clears the field and restores the file name. The tree shows the label in place of the file name with the description beside it, the tooltip keeps the real path, and sorting still uses the real file name. Labels follow the file when it is dragged to another group, auto-grouped by extension or modified date (also over MCP), or when a group is duplicated, and are removed with the file. Not offered in the built-in "Currently Open Files" group. This adds an optional `fileMeta` field to the stored group config (absent when unused, so existing configs load and save unchanged), which is why it goes through a pre-release first. Copy/paste of files between groups does not carry labels yet ([#171](https://github.com/winterdrive/vscode-virtual-tabs/pull/171), first half of [#163](https://github.com/winterdrive/vscode-virtual-tabs/issues/163); "open a group in a new window" is not included).

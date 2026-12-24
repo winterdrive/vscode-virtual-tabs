@@ -4,7 +4,7 @@
 
 繁體中文 | [English](./TESTING.md)
 
-這是本儲存庫 **v0.19.0 預發行版**自動化測試套件目前維護中的權威參考文件。目前根目錄基準為 **55 個套件／327 個測試**（51 個單元測試套件與 4 個屬性測試套件）。如果您發現有較舊的本地筆記描述特定過往議題的手動測試檢查清單，那些都不能反映目前實際的測試套件——請勿用來判斷目前的行為或覆蓋率。
+這是本儲存庫 **v0.19.1 預發行版**自動化測試套件目前維護中的權威參考文件。目前根目錄基準為 **56 個套件／330 個測試**（52 個單元測試套件與 4 個屬性測試套件）。如果您發現有較舊的本地筆記描述特定過往議題的手動測試檢查清單，那些都不能反映目前實際的測試套件——請勿用來判斷目前的行為或覆蓋率。
 
 若您新增、重新命名或移除測試檔案，請在同一個 PR 中一併更新本文件。
 
@@ -54,6 +54,7 @@ editorGrouper/VirtualTabs 本身）共用同一份快取，而不必各自下載
 | `configReloadNotification.test.ts` | `buildReloadMessage`／`dispatchReloadNotification`：i18n 訊息的備援鏈（fallback chain）、成功時使用 `setStatusBarMessage`（3000ms）而非彈出視窗通知、在內部儲存或重新載入失敗時抑制通知 |
 | `copyGroupName.test.ts` | `I18n.stripCopyPostfix`：移除結尾的「copy」後綴（不論是否帶有索引數字）、不符合格式的名稱維持不變，並透過 `getCopyGroupName` 進行往返測試，確保重複複製不會疊加後綴 |
 | `dragAndDropHiddenFiles.test.ts` | 拖放資料夾展開時會過濾掉以點號開頭的隱藏資料夾（例如 `.git`），但仍會顯示以點號開頭的隱藏*檔案*（例如 `.gitignore`），並正確跳過隱藏資料夾底下的所有子項目 |
+| `dragAndDropSymlinkFileType.test.ts` | 拖入的符號連結會被辨識為檔案或資料夾；指回上層的連結不會重複列出檔案；非本機檔案系統不展開連結資料夾 |
 | `dragHandleGroups.test.ts` | `handleDrag` 的群組收集邏輯（內建與自訂群組，包括巢狀子群組、跳過沒有 id 的群組、跨多個被拖曳群組的 URI 去重），以及 `EditorGroupItem` 依 viewColumn 收集／去重檔案的邏輯 |
 | `dragIsDescendantCycleGuard.test.ts` | `isDescendant` 針對群組拖放的循環防護機制：直接／多層子系回傳 true、不相關的群組回傳 false，且循環的 `parentGroupId` 鏈與指向自身的群組都會正確終止，而不會無限迴圈 |
 | `fileEntryMatcher.test.ts` | `matchesStoredFileEntry` 針對「相對路徑（含／不含 scope root）」、絕對路徑，以及 `file://` URI 等各種儲存路徑格式進行測試，包括字串形式不同但實際指向同一檔案的 URI，以及格式錯誤的 `file://` URI 會回傳 false 而非拋出例外 |
