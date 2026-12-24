@@ -10,6 +10,7 @@ import { FileMetaManager } from './core/FileMetaManager';
 import { GroupManager, OptimisticLockError } from './core/GroupManager';
 import { PathUtils } from './core/PathUtils';
 import { ConfigScopeDiscovery } from './core/ConfigScopeDiscovery';
+import { matchesStoredFileEntry } from './core/FileEntryMatcher';
 import { removeStoredFileEntriesFromGroup } from './core/GroupFileRemoval';
 
 export const BUILTIN_SCOPE_ID = '__builtin__';
@@ -1369,7 +1370,8 @@ export class TempFoldersProvider implements vscode.TreeDataProvider<vscode.TreeI
                         const tabUri = getTabUri(tab);
                         if (tabUri) {
                             const tabUriStr = tabUri.toString();
-                            if (files.includes(tabUriStr)) {
+                            // Reloaded entries spell the drive letter differently (C: vs c%3A)
+                            if (files.some(file => matchesStoredFileEntry(file, tabUriStr, tabUri.fsPath))) {
                                 tabsToClose.push(tab);
                             }
                         }

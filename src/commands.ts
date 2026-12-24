@@ -946,14 +946,15 @@ export function registerCommands(
         // Process items
         const urisToAdd = globalClipboardItems
             .filter(i => i instanceof TempFileItem)
-            .map(i => (i as TempFileItem).uri.toString());
+            .map(i => (i as TempFileItem).uri);
 
         if (urisToAdd.length > 0) {
             if (!group.files) group.files = [];
             let addedCount = 0;
             for (const uri of urisToAdd) {
-                if (!group.files.includes(uri)) {
-                    group.files.push(uri);
+                const uriStr = uri.toString();
+                if (!group.files.some(file => matchesStoredFileEntry(file, uriStr, uri.fsPath))) {
+                    group.files.push(uriStr);
                     addedCount++;
                 }
             }
