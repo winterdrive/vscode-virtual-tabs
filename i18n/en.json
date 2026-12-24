@@ -188,5 +188,13 @@
     "agents.contextCopied": "Context copied ({0} KB). Paste it into the chat and review it before sending.",
     "agents.conflict": "The groups were changed by another window or agent. Try again.",
     "agents.failed": "VirtualTabs: {0}",
-    "agents.editorOnly": "This VirtualTabs command needs the sidebar or editor tabs. Use it in an Editor Window."
+    "agents.editorOnly": "This VirtualTabs command needs the sidebar or editor tabs. Use it in an Editor Window.",
+    "agents.panel.title": "VirtualTabs Groups",
+    "agents.panel.changeFolder": "Change Folder",
+    "agents.panel.empty": "No groups in this folder yet.",
+    "agents.panel.addGroup": "Add Group",
+    "agents.panel.addFiles": "Add Files",
+    "agents.panel.renameGroup": "Rename",
+    "agents.panel.copyPaths": "Copy File Paths",
+    "agents.panel.copyContext": "Copy Context for AI"
 }

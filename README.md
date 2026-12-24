@@ -150,6 +150,8 @@ VirtualTabs provides full AI agent integration via the **Model Context Protocol 
 
 ### VS Code Agents Window
 
+When the folder of your session has groups, they open in a tab next to Changes and Files. If you close the tab, it stays closed until you run **VirtualTabs: Open Groups Panel**. Click a file to open it, or use the buttons to add and rename groups, add files, and copy file paths or AI context. The panel shows the folder of your session and updates when another window or an agent changes the groups.
+
 In the [Agents Window](https://code.visualstudio.com/docs/agents/run/agents-window-configuration#_use-vs-code-extensions-in-the-agents-window), run these commands from the Command Palette: **Add Group**, **Rename Group**, **Add Selected Files to Group**, **Copy File Paths**, and **Copy Context for AI**. Each one asks for the folder or worktree of your session, then for a group. Copied text goes to the clipboard: paste it into the chat and review it before sending. The sidebar, bookmarks, drag and drop, and tab features stay in the Editor Window.
 
 To let agents use the groups of one worktree, see [Agents Window and worktrees](./docs/mcp-setup.md#agents-window-and-worktrees).

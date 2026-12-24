@@ -6,6 +6,7 @@ import { TempGroup } from './types';
 import { getAllFilesInGroupRecursive } from './util';
 import { formatFileContext, getGroupPath } from './groupContext';
 import { I18n } from './i18n';
+import { AgentsPanel } from './agentsPanel';
 
 const message = I18n.getMessage.bind(I18n);
 
@@ -14,7 +15,7 @@ export function isAgentsWindow(): boolean {
     return (vscode.workspace as typeof vscode.workspace & { isAgentManaged?: boolean }).isAgentManaged === true;
 }
 
-async function pickRoot(): Promise<string | undefined> {
+export async function pickRoot(): Promise<string | undefined> {
     // The window's folders may not be those of the selected session, so always ask and show full paths.
     const folders = (vscode.workspace.workspaceFolders ?? []).filter(f => f.uri.scheme === 'file');
     const choice = await vscode.window.showQuickPick([
@@ -33,10 +34,20 @@ async function pickRoot(): Promise<string | undefined> {
     return uri?.fsPath;
 }
 
-async function pickGroup(root: string): Promise<{ group: TempGroup; groups: TempGroup[] } | undefined> {
+export function readGroups(root: string): TempGroup[] {
     const manager = new GroupManager(root);
     // Loading creates a missing config file, which merely looking for groups should not do.
-    const groups = manager.hasConfigFile() ? manager.loadGroups().groups.filter(g => !g.builtIn) : [];
+    return manager.hasConfigFile() ? manager.loadGroups().groups.filter(g => !g.builtIn) : [];
+}
+
+/** The given group, or one the user picks. */
+async function pickGroup(root: string, groupId?: string): Promise<{ group: TempGroup; groups: TempGroup[] } | undefined> {
+    const groups = readGroups(root);
+    if (groupId !== undefined) {
+        const group = groups.find(g => g.id === groupId);
+        if (!group) throw new Error(message('message.groupNotFound'));
+        return { group, groups };
+    }
     if (groups.length === 0) {
         vscode.window.showInformationMessage(message('agents.noGroups', root));
         return undefined;
@@ -71,8 +82,8 @@ async function addGroup(root: string): Promise<void> {
     vscode.window.showInformationMessage(message('agents.groupSaved', name, root));
 }
 
-async function renameGroup(root: string): Promise<void> {
-    const picked = await pickGroup(root);
+async function renameGroup(root: string, groupId?: string): Promise<void> {
+    const picked = await pickGroup(root, groupId);
     if (!picked) return;
     const name = await askName(root, picked.group.name);
     if (!name || name === picked.group.name) return;
@@ -84,8 +95,8 @@ async function renameGroup(root: string): Promise<void> {
     vscode.window.showInformationMessage(message('agents.groupSaved', name, root));
 }
 
-async function addFiles(root: string): Promise<void> {
-    const picked = await pickGroup(root);
+async function addFiles(root: string, groupId?: string): Promise<void> {
+    const picked = await pickGroup(root, groupId);
     if (!picked) return;
     const uris = await vscode.window.showOpenDialog({
         canSelectFiles: true, canSelectFolders: false, canSelectMany: true, defaultUri: vscode.Uri.file(root)
@@ -112,8 +123,8 @@ function listFiles(root: string, groups: TempGroup[], groupId: string): Map<stri
     return files;
 }
 
-async function copyPaths(root: string): Promise<void> {
-    const picked = await pickGroup(root);
+async function copyPaths(root: string, groupId?: string): Promise<void> {
+    const picked = await pickGroup(root, groupId);
     if (!picked) return;
     const files = listFiles(root, picked.groups, picked.group.id);
     if (files.size === 0) {
@@ -124,8 +135,8 @@ async function copyPaths(root: string): Promise<void> {
     vscode.window.showInformationMessage(message('message.pathsCopied'));
 }
 
-async function copyContext(root: string): Promise<void> {
-    const picked = await pickGroup(root);
+async function copyContext(root: string, groupId?: string): Promise<void> {
+    const picked = await pickGroup(root, groupId);
     if (!picked) return;
     const files = listFiles(root, picked.groups, picked.group.id);
     if (files.size === 0) {
@@ -152,30 +163,39 @@ async function copyContext(root: string): Promise<void> {
     vscode.window.showInformationMessage(message('agents.contextCopied', String(Math.ceil(content.length / 1024))));
 }
 
+/** What can be done with a folder's groups. Without a group ID, the user is asked for the group. */
+export const groupActions = { addGroup, renameGroup, addFiles, copyPaths, copyContext };
+
+export async function reportErrors(id: string, task: () => Promise<void>): Promise<void> {
+    try {
+        await task();
+    } catch (error) {
+        console.error(`[VirtualTabs] ${id} failed:`, error);
+        vscode.window.showErrorMessage(error instanceof OptimisticLockError
+            ? message('agents.conflict')
+            : message('agents.failed', error instanceof Error ? error.message : String(error)));
+    }
+}
+
 /**
  * Commands for the Agents Window, where there is no Virtual Tabs view to select from:
  * each one asks for a folder and a group. Everything else stays in the Editor Window.
  */
 export function registerAgentsCommands(context: vscode.ExtensionContext): void {
-    const handlers: Record<string, (root: string) => Promise<void>> = {
-        'virtualTabs.addGroup': addGroup,
-        'virtualTabs.renameGroup': renameGroup,
-        'virtualTabs.addSelectedFilesToGroup': addFiles,
-        'virtualTabs.copyGroupPaths': copyPaths,
-        'virtualTabs.copyGroupContext': copyContext
+    const inPickedRoot = (action: (root: string) => Promise<void>) => async () => {
+        const root = await pickRoot();
+        if (root) await action(root);
+    };
+    const handlers: Record<string, () => Promise<void>> = {
+        'virtualTabs.openGroupsPanel': () => AgentsPanel.show(),
+        'virtualTabs.addGroup': inPickedRoot(root => addGroup(root)),
+        'virtualTabs.renameGroup': inPickedRoot(root => renameGroup(root)),
+        'virtualTabs.addSelectedFilesToGroup': inPickedRoot(root => addFiles(root)),
+        'virtualTabs.copyGroupPaths': inPickedRoot(root => copyPaths(root)),
+        'virtualTabs.copyGroupContext': inPickedRoot(root => copyContext(root))
     };
     for (const [id, handler] of Object.entries(handlers)) {
-        context.subscriptions.push(vscode.commands.registerCommand(id, async () => {
-            try {
-                const root = await pickRoot();
-                if (root) await handler(root);
-            } catch (error) {
-                console.error(`[VirtualTabs] ${id} failed:`, error);
-                vscode.window.showErrorMessage(error instanceof OptimisticLockError
-                    ? message('agents.conflict')
-                    : message('agents.failed', error instanceof Error ? error.message : String(error)));
-            }
-        }));
+        context.subscriptions.push(vscode.commands.registerCommand(id, () => reportErrors(id, handler)));
     }
 
     // The Command Palette lists every contributed command; explain the ones that need the editor.

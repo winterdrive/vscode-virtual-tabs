@@ -3,8 +3,8 @@
 [繁體中文](./TESTING.zh-TW.md) | English
 
 This is the current, maintained reference for this repo's **automated** test
-suites (v0.19.1 pre-release). The current root baseline is **63 suites /
-371 tests** (59 unit suites and 4 property suites). If you find older local notes describing manual test
+suites (v0.19.1 pre-release). The current root baseline is **64 suites /
+379 tests** (60 unit suites and 4 property suites). If you find older local notes describing manual test
 checklists for specific past issues, they don't describe the actual current
 suite — don't use them to judge current behavior or coverage.
 
@@ -85,6 +85,7 @@ stdio by `src/test/unit/mcpServerWorkspace.test.ts`.
 | `sendToLoadTargets.test.ts` | `SendToManager.loadSendTargets` sanitizes malformed target entries: drops entries missing a path or name, drops entries with an empty/non-string path array, returns empty for an all-malformed list, and leaves valid entries untouched |
 | `skillGeneratorBuildSkillBody.test.ts` | Skill generation reports an actionable error when the packaged `SKILL.md` template is absent, while the success path strips frontmatter and substitutes the generated script path |
 | `sourceScopeId.test.ts` | Injection/removal/routing of the `sourceScopeId` field used to track which scope a group came from: injects into all groups without touching other fields, removal strips it from serialized JSON, and routing skips groups with an invalid or missing `sourceScopeId` |
+| `agentsPanel.test.ts` | Groups panel for the Agents Window: group tree with missing or circular parents, labels and sorting, buttons, opening by itself, updates from other windows, following the session folder, and opening only files of the group |
 | `agentsWindow.test.ts` | Agents Window commands on real temporary folders: folder and group pickers, create/rename/add files, copying paths and context with subgroups, edits made while a prompt is open, and editor-only commands |
 | `groupManagerConcurrency.test.ts` | Four processes writing the same config lose no groups; outdated saves are rejected, abandoned locks are taken over, and a file that is unreadable only momentarily is not reset |
 | `groupMerge.test.ts` | Three-way merge of groups: additions, deletions, field conflicts, file lists, bookmarks, metadata, order, and orphaned subgroups |

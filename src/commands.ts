@@ -245,6 +245,10 @@ export function registerCommands(
     stableMcpPath?: string,
     treeView?: vscode.TreeView<vscode.TreeItem>
 ): void {
+    // In the Agents Window this command opens a tab instead (see agentsWindow.ts).
+    context.subscriptions.push(vscode.commands.registerCommand('virtualTabs.openGroupsPanel', () =>
+        vscode.commands.executeCommand('virtualTabsView.focus')));
+
     // Run executable file in terminal (explicit action via inline button)
     context.subscriptions.push(vscode.commands.registerCommand('virtualTabs.runFile', async (target?: FileCommandTarget) => {
         const uri = getFileUri(target);

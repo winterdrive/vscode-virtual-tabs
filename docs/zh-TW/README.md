@@ -152,6 +152,8 @@ VirtualTabs 透過 **Model Context Protocol (MCP)** 提供完整的 AI Agent 整
 
 ### VS Code Agents Window
 
+工作階段的資料夾若有群組，會自動在「變更」與「檔案」旁開啟群組分頁。關閉後不會再自動開啟，執行 **VirtualTabs: 開啟群組面板** 即可恢復。點選檔案即可開啟，也可用按鈕新增與重新命名群組、加入檔案、複製檔案路徑或 AI 上下文。面板顯示目前工作階段的資料夾，其他視窗或 agent 變更群組時會自動更新。
+
 在 [Agents Window](https://code.visualstudio.com/docs/agents/run/agents-window-configuration#_use-vs-code-extensions-in-the-agents-window) 中，可從命令選擇區執行：**新增群組 (虛擬目錄)**、**重命名群組**、**加入選取的檔案到群組**、**複製檔案路徑清單**、**複製 AI 上下文**。每個命令都會先請您選擇工作階段的資料夾或 worktree，再選擇群組。複製的內容會放到剪貼簿，請貼到對話中，確認後再送出。側邊欄、書籤、拖放與分頁功能仍在編輯器視窗中使用。
 
 要讓 agent 使用特定 worktree 的群組，請參閱 [Agents Window 與 worktree](../mcp-setup.zh-TW.md#agents-window-與-worktree)。

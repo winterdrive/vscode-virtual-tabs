@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import * as fs from 'fs';
+import { AgentsPanel } from './agentsPanel';
 import { isAgentsWindow, registerAgentsCommands } from './agentsWindow';
 import { TempFoldersProvider } from './provider';
 import { TempFoldersDragAndDropController } from './dragAndDrop';
@@ -109,6 +110,7 @@ export async function activate(context: vscode.ExtensionContext) {
     // The Agents Window has no sidebar or editor tabs: offer picker-based commands only.
     if (isAgentsWindow()) {
         registerAgentsCommands(context);
+        AgentsPanel.autoOpen(context);
         return;
     }
 

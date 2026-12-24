@@ -57,6 +57,8 @@ VirtualTabs には MCP server が組み込まれており、AI agent がワー�
 
 ### VS Code Agents Window
 
+セッションのフォルダーにグループがあると、変更やファイルの隣のタブに自動で表示されます。タブを閉じると、**VirtualTabs: Open Groups Panel** を実行するまで自動では開きません。ファイルをクリックして開くほか、ボタンでグループの作成と名前変更、ファイルの追加、ファイルパスや AI コンテキストのコピーができます。パネルにはセッションのフォルダーが表示され、他のウィンドウや agent がグループを変更すると自動的に更新されます。
+
 [Agents Window](https://code.visualstudio.com/docs/agents/run/agents-window-configuration#_use-vs-code-extensions-in-the-agents-window) では、コマンドパレットからグループの作成と名前変更、ファイルの追加、グループのファイルパスや AI コンテキストのコピーができます。各コマンドで、セッションのフォルダーまたは worktree を選び、続けてグループを選択します。コピーした内容はチャットに貼り付け、確認してから送信してください。サイドバー、ブックマーク、ドラッグ＆ドロップ、タブの機能はエディターウィンドウで使用します。
 
 特定の worktree のグループを agent に使わせる方法は [Agents Window and worktrees](../mcp-setup.md#agents-window-and-worktrees) を参照してください。

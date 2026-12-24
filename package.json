@@ -83,6 +83,11 @@
         },
         "commands": [
             {
+                "command": "virtualTabs.openGroupsPanel",
+                "title": "%command.openGroupsPanel.title%",
+                "category": "VirtualTabs"
+            },
+            {
                 "command": "virtualTabs.addGroup",
                 "title": "%command.addGroup.title%",
                 "icon": "$(new-folder)",
@@ -359,6 +364,10 @@
         ],
         "menus": {
             "commandPalette": [
+                {
+                    "command": "virtualTabs.openGroupsPanel",
+                    "when": "isSessionsWindow"
+                },
                 {
                     "command": "virtualTabs.showMcpConfig",
                     "when": "true"

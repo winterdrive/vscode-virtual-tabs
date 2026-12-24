@@ -188,5 +188,13 @@
     "agents.contextCopied": "已复制上下文（{0} KB）。请粘贴到对话中，确认内容后再发送。",
     "agents.conflict": "群组已被其他窗口或 Agent 更改，请重试。",
     "agents.failed": "VirtualTabs：{0}",
-    "agents.editorOnly": "此 VirtualTabs 命令需要侧边栏或编辑器标签页，请在编辑器窗口中使用。"
+    "agents.editorOnly": "此 VirtualTabs 命令需要侧边栏或编辑器标签页，请在编辑器窗口中使用。",
+    "agents.panel.title": "VirtualTabs 群组",
+    "agents.panel.changeFolder": "更改文件夹",
+    "agents.panel.empty": "此文件夹还没有群组。",
+    "agents.panel.addGroup": "新增群组",
+    "agents.panel.addFiles": "添加文件",
+    "agents.panel.renameGroup": "重命名",
+    "agents.panel.copyPaths": "复制文件路径列表",
+    "agents.panel.copyContext": "复制 AI 上下文"
 }
