@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { getFolders } from '../core/WorkspaceFolders';
 import * as path from 'path';
 import { I18n } from '../i18n';
 
@@ -151,13 +152,14 @@ export class McpConfigPanel {
     private _resolveWorkspaceContext(): { workspaces: WorkspaceOption[]; selectedWorkspaceId?: string } {
         // In multi-root workspaces, prefer the active editor's workspace folder
         // to avoid always binding MCP to workspaceFolders[0].
-        const workspaceFolders = vscode.workspace.workspaceFolders ?? [];
+        const workspaceFolders = getFolders();
         const activeEditorUri = vscode.window.activeTextEditor?.document.uri;
         const activeWorkspaceFolder = activeEditorUri
             ? vscode.workspace.getWorkspaceFolder(activeEditorUri)
             : undefined;
         const fallbackWorkspaceFolder = workspaceFolders.length > 0 ? workspaceFolders[0] : undefined;
-        const workspaceFolder = activeWorkspaceFolder ?? fallbackWorkspaceFolder;
+        const workspaceFolder = workspaceFolders.find(folder => folder.uri.toString() === activeWorkspaceFolder?.uri.toString())
+            ?? fallbackWorkspaceFolder;
 
         return {
             workspaces: workspaceFolders.map(folder => ({

@@ -3,6 +3,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { SendTarget } from './types';
 import { I18n } from './i18n';
+import { getFolders } from './core/WorkspaceFolders';
 
 const RECENT_TARGETS_KEY = 'virtualTabs.sendTo.recentPaths';
 const MAX_RECENT = 5;
@@ -98,7 +99,7 @@ export class SendToManager {
     }
 
     private static getWorkspaceRootPath(): string | undefined {
-        return vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+        return getFolders()[0]?.uri.fsPath;
     }
 
     // ──────────────────────────────────────────────
@@ -214,7 +215,7 @@ export class SendToManager {
     }
 
     private static async createSendTargetsTemplateAndOpen(): Promise<void> {
-        const workspaceFolder = vscode.workspace.workspaceFolders?.[0];
+        const workspaceFolder = getFolders()[0];
         if (!workspaceFolder) {
             vscode.window.showWarningMessage(I18n.getMessage('sendTo.template.noWorkspace'));
             return;

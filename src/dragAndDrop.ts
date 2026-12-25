@@ -4,6 +4,7 @@ import { TempFoldersProvider } from './provider';
 import { TempFolderItem, TempFileItem, ScopeHeaderItem, EditorGroupItem } from './treeItems';
 import { I18n } from './i18n';
 import { extractDataTransferFileUris, formatDraggedFilesPlainText, parseUriList, uniqueUriStrings } from './core/DropUriParser';
+import { asRelativePath } from './core/WorkspaceFolders';
 import { BookmarkManager } from './core/BookmarkManager';
 import { FileMetaManager } from './core/FileMetaManager';
 import { removeStoredFileEntriesFromGroup } from './core/GroupFileRemoval';
@@ -231,7 +232,7 @@ export class TempFoldersDragAndDropController implements vscode.TreeDragAndDropC
         const paths = uriStrings.map(uriString => {
             try {
                 const uri = vscode.Uri.parse(uriString);
-                return vscode.workspace.asRelativePath(uri, false);
+                return asRelativePath(uri, false);
             } catch {
                 return uriString;
             }

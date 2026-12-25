@@ -57,9 +57,9 @@ VirtualTabs에는 MCP server가 내장되어 있어 AI agent가 워크스페이�
 
 ### VS Code Agents Window
 
-세션의 폴더에 그룹이 있으면 변경 사항과 파일 옆의 탭에 자동으로 표시됩니다. 탭을 닫으면 **VirtualTabs: Open Groups Panel**을 실행할 때까지 자동으로 열리지 않습니다. 파일을 클릭해 열거나, 버튼으로 그룹을 만들고 이름을 바꾸고, 파일을 추가하고, 파일 경로나 AI 컨텍스트를 복사할 수 있습니다. 패널은 세션의 폴더를 표시하며, 다른 창이나 agent가 그룹을 변경하면 자동으로 업데이트됩니다.
+[Agents Window](https://code.visualstudio.com/docs/agents/run/agents-window-configuration#_use-vs-code-extensions-in-the-agents-window)에서는 세션 폴더의 그룹이 변경 사항과 파일 옆의 탭에 자동으로 열립니다. 사용 방법은 사이드바와 같습니다. 같은 오른쪽 클릭 메뉴와 버튼, 다중 선택, 키보드 조작, 드래그 앤 드롭, 북마크, "Currently Open Files"를 사용할 수 있습니다. 파일을 추가하려면 그룹을 오른쪽 클릭하고 **Add Files…**를 선택하세요. 오른쪽 위의 폴더 버튼으로 다른 폴더나 worktree로 전환할 수 있습니다.
 
-[Agents Window](https://code.visualstudio.com/docs/agents/run/agents-window-configuration#_use-vs-code-extensions-in-the-agents-window)에서는 명령 팔레트로 그룹을 만들고 이름을 바꾸고, 파일을 추가하고, 그룹의 파일 경로나 AI 컨텍스트를 복사할 수 있습니다. 각 명령에서 세션의 폴더 또는 worktree를 선택한 다음 그룹을 선택합니다. 복사한 내용은 채팅에 붙여넣고 확인한 후 보내세요. 사이드바, 북마크, 드래그 앤 드롭, 탭 기능은 편집기 창에서 사용합니다.
+탭을 닫으면 명령 팔레트에서 **VirtualTabs: Open Groups Panel**을 실행할 때까지 자동으로 열리지 않습니다. 파일 형식 아이콘과 Git 상태 색상은 사이드바에만 표시됩니다.
 
 agent가 특정 worktree의 그룹을 사용하게 하려면 [Agents Window and worktrees](../mcp-setup.md#agents-window-and-worktrees)를 참고하세요.
 

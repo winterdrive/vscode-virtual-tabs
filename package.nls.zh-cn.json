@@ -4,6 +4,7 @@
     "view.virtualTabsContainer.title": "Virtual Tabs",
     "view.virtualTabsView.name": "Virtual Tabs",
     "command.openGroupsPanel.title": "打开群组面板",
+    "command.addFiles.title": "添加文件…",
     "command.addGroup.title": "新增群组",
     "command.removeGroup.title": "移除群组",
     "command.renameGroup.title": "重命名群组",

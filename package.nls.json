@@ -4,6 +4,7 @@
     "view.virtualTabsContainer.title": "Virtual Tabs",
     "view.virtualTabsView.name": "Virtual Tabs",
     "command.openGroupsPanel.title": "Open Groups Panel",
+    "command.addFiles.title": "Add Files…",
     "command.addGroup.title": "Add Group",
     "command.removeGroup.title": "Remove",
     "command.renameGroup.title": "Rename Group",

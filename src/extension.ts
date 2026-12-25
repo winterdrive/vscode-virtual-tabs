@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import * as fs from 'fs';
-import { AgentsPanel } from './agentsPanel';
-import { isAgentsWindow, registerAgentsCommands } from './agentsWindow';
+import { GroupsPanel } from './groupsPanel';
+import { isAgentsWindow, onDidChooseFolder } from './core/WorkspaceFolders';
 import { TempFoldersProvider } from './provider';
 import { TempFoldersDragAndDropController } from './dragAndDrop';
 import { registerCommands } from './commands';
@@ -107,13 +107,6 @@ export async function activate(context: vscode.ExtensionContext) {
         })
     );
 
-    // The Agents Window has no sidebar or editor tabs: offer picker-based commands only.
-    if (isAgentsWindow()) {
-        registerAgentsCommands(context);
-        AgentsPanel.autoOpen(context);
-        return;
-    }
-
     // Create Provider and DragAndDrop controller
     const provider = new TempFoldersProvider(context);
     const expandedKey = 'virtualTabs.expandedGroups';
@@ -131,11 +124,13 @@ export async function activate(context: vscode.ExtensionContext) {
     const dragAndDropController = new TempFoldersDragAndDropController(provider);
 
     // Create tree view, enable multi-select
-    const treeView = vscode.window.createTreeView('virtualTabsView', {
-        treeDataProvider: provider,
-        dragAndDropController,
-        canSelectMany: true
-    });
+    const treeView = isAgentsWindow()
+        ? new GroupsPanel(context, provider, dragAndDropController)
+        : vscode.window.createTreeView('virtualTabsView', {
+            treeDataProvider: provider,
+            dragAndDropController,
+            canSelectMany: true
+        });
     context.subscriptions.push(treeView);
     treeView.description = provider.computeScopeDescription();
 
@@ -286,31 +281,37 @@ export async function activate(context: vscode.ExtensionContext) {
     const scopeWatchers = setupWatchers(provider.configScopes, provider, context);
 
     // 監聽工作區資料夾動態變更（新增/移除 folder）
+    const onFoldersChanged = () => {
+        // 切換資料夾前先寫入尚未儲存的變更，避免遺失
+        provider.flushPendingSave();
+        // 重新執行 discovery 並更新 provider 的 configScopes
+        provider.reinitializeScopes();
+        // reinitializeScopes() 會移除已不存在 scope 的 activeScopeIds，
+        // 若不重新計算 description，面板標頭會停留在移除前的舊範圍文字。
+        treeView.description = provider.computeScopeDescription();
+        const currentScopeIds = new Set(provider.configScopes.map(s => s.id));
+
+        // 移除 folder 後其 scope 已不存在，dispose 對應的 watcher 避免資源洩漏
+        for (const [scopeId, watcher] of scopeWatchers) {
+            if (!currentScopeIds.has(scopeId)) {
+                watcher.dispose();
+                scopeWatchers.delete(scopeId);
+            }
+        }
+
+        // 為新增的 scope 建立 FileSystemWatcher（避免重複建立已有的）
+        const newScopes = provider.configScopes.filter(s => !scopeWatchers.has(s.id));
+        if (newScopes.length > 0) {
+            const newWatchers = setupWatchers(newScopes, provider, context);
+            newWatchers.forEach((watcher, scopeId) => scopeWatchers.set(scopeId, watcher));
+        }
+    };
     context.subscriptions.push(
-        vscode.workspace.onDidChangeWorkspaceFolders(() => {
-            // 重新執行 discovery 並更新 provider 的 configScopes
-            provider.reinitializeScopes();
-            // reinitializeScopes() 會移除已不存在 scope 的 activeScopeIds，
-            // 若不重新計算 description，面板標頭會停留在移除前的舊範圍文字。
-            treeView.description = provider.computeScopeDescription();
-            const currentScopeIds = new Set(provider.configScopes.map(s => s.id));
-
-            // 移除 folder 後其 scope 已不存在，dispose 對應的 watcher 避免資源洩漏
-            for (const [scopeId, watcher] of scopeWatchers) {
-                if (!currentScopeIds.has(scopeId)) {
-                    watcher.dispose();
-                    scopeWatchers.delete(scopeId);
-                }
-            }
-
-            // 為新增的 scope 建立 FileSystemWatcher（避免重複建立已有的）
-            const newScopes = provider.configScopes.filter(s => !scopeWatchers.has(s.id));
-            if (newScopes.length > 0) {
-                const newWatchers = setupWatchers(newScopes, provider, context);
-                newWatchers.forEach((watcher, scopeId) => scopeWatchers.set(scopeId, watcher));
-            }
-        })
+        vscode.workspace.onDidChangeWorkspaceFolders(onFoldersChanged),
+        onDidChooseFolder(onFoldersChanged)
     );
+
+    if (treeView instanceof GroupsPanel) treeView.autoOpen();
 }
 
 /**
