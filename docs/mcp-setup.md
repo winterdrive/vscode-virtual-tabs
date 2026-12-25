@@ -38,6 +38,26 @@ Select your AI tool below to see the configuration steps:
 1. Navigate to Kiro's MCP integration panel.
 2. Link the VirtualTabs MCP server.
 
+## Agents Window and worktrees
+
+Parallel agent sessions often work in different worktrees. Pin the server to the folder of one session so that it cannot read or change the groups of another. Run **VirtualTabs: Show MCP Config** in the Editor Window to get the server path. This example uses the format of VS Code's `mcp.json`; replace both paths:
+
+```json
+{
+  "servers": {
+    "virtualtabs": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["/absolute/path/to/mcp/index.js", "--workspace-root", "/absolute/path/to/worktree", "--pin-workspace"]
+    }
+  }
+}
+```
+
+With `--pin-workspace`, the server ignores MCP Roots and the folder remembered from earlier sessions, and does not start if the folder is missing. Without it, the server follows the first MCP Root of the client. If the client supports Roots but has no usable one, tools report that no workspace is set, unless you passed `--workspace-root`.
+
+Ask the agent to check `workspaceRoot` in the result of `list_groups` before it changes anything, and to use `get_group` and `read_file` to load a group as context.
+
 ---
 
 ## 🛡️ Safety & Agent Skills

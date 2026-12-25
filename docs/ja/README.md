@@ -55,6 +55,12 @@ VirtualTabs には MCP server が組み込まれており、AI agent がワー�
 
 クライアント設定と Agent Skill のインストール手順は [MCP Setup Guide](../mcp-setup.md) を参照してください。
 
+### VS Code Agents Window
+
+[Agents Window](https://code.visualstudio.com/docs/agents/run/agents-window-configuration#_use-vs-code-extensions-in-the-agents-window) では、コマンドパレットからグループの作成と名前変更、ファイルの追加、グループのファイルパスや AI コンテキストのコピーができます。各コマンドで、セッションのフォルダーまたは worktree を選び、続けてグループを選択します。コピーした内容はチャットに貼り付け、確認してから送信してください。サイドバー、ブックマーク、ドラッグ＆ドロップ、タブの機能はエディターウィンドウで使用します。
+
+特定の worktree のグループを agent に使わせる方法は [Agents Window and worktrees](../mcp-setup.md#agents-window-and-worktrees) を参照してください。
+
 ## 推奨コンパニオン
 
 **Quick Prompt** は VirtualTabs と相性の良い補助ツールです。VirtualTabs はファイルをタスク単位で整理し、Quick Prompt は IDE 内でアイデアや次の作業を記録します。

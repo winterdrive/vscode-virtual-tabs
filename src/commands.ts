@@ -13,6 +13,7 @@ import { McpConfigPanel } from './mcp/McpConfigPanel';
 import { SendToManager } from './sendTo';
 import { groupItemsByGroupIdx } from './core/GroupFileTargets';
 import { getFileExtension } from './core/FileExtension';
+import { formatFileContext, getGroupPath } from './groupContext';
 
 // Global clipboard for VirtualTabs items
 let globalClipboardItems: (TempFileItem | TempFolderItem)[] = [];
@@ -946,14 +947,15 @@ export function registerCommands(
         // Process items
         const urisToAdd = globalClipboardItems
             .filter(i => i instanceof TempFileItem)
-            .map(i => (i as TempFileItem).uri.toString());
+            .map(i => (i as TempFileItem).uri);
 
         if (urisToAdd.length > 0) {
             if (!group.files) group.files = [];
             let addedCount = 0;
             for (const uri of urisToAdd) {
-                if (!group.files.includes(uri)) {
-                    group.files.push(uri);
+                const uriStr = uri.toString();
+                if (!group.files.some(file => matchesStoredFileEntry(file, uriStr, uri.fsPath))) {
+                    group.files.push(uriStr);
                     addedCount++;
                 }
             }
@@ -1371,46 +1373,6 @@ export function registerCommands(
 
             // 2. Collect all files and track their groups
 
-            // Helper to get full group path with cycle detection
-            const MAX_GROUP_DEPTH = 50; // Maximum allowed nesting depth
-            const getGroupPath = (groupId: string): string => {
-                const group = provider.groups.find(g => g.id === groupId);
-                if (!group) return '';
-
-                const visited = new Set<string>(); // Track visited groups for cycle detection
-                let pathStr = group.name;
-                let current = group;
-
-                visited.add(current.id);
-
-                while (current.parentGroupId) {
-                    // Cycle detection: check if we've seen this parent before
-                    if (visited.has(current.parentGroupId)) {
-                        console.warn(`[VirtualTabs] Circular group reference detected: ${current.parentGroupId}`);
-                        pathStr += ' [CYCLE DETECTED]';
-                        break;
-                    }
-
-                    // Depth limit check (safety fallback)
-                    if (visited.size >= MAX_GROUP_DEPTH) {
-                        console.warn(`[VirtualTabs] Group nesting exceeds maximum depth of ${MAX_GROUP_DEPTH}`);
-                        pathStr += ' [MAX DEPTH]';
-                        break;
-                    }
-
-                    const parent = provider.groups.find(g => g.id === current.parentGroupId);
-                    if (!parent) {
-                        break;
-                    }
-
-                    pathStr = `${parent.name} / ${pathStr}`;
-                    current = parent;
-                    visited.add(current.id);
-                }
-
-                return pathStr;
-            };
-
             for (const currentItem of itemsToProcess) {
                 if (isFolderItem(currentItem)) {
                     const group = provider.groups[currentItem.groupIdx];
@@ -1420,7 +1382,7 @@ export function registerCommands(
                             if (!filesToProcessMap.has(f)) {
                                 filesToProcessMap.set(f, new Set());
                             }
-                            filesToProcessMap.get(f)?.add(getGroupPath(group.id!));
+                            filesToProcessMap.get(f)?.add(getGroupPath(provider.groups, group.id));
                         });
                     }
                 } else if (isFileItem(currentItem)) {
@@ -1431,7 +1393,7 @@ export function registerCommands(
                     // Try to find group name for single file item
                     const group = provider.groups[currentItem.groupIdx];
                     if (group && group.id) {
-                        filesToProcessMap.get(uriStr)?.add(getGroupPath(group.id));
+                        filesToProcessMap.get(uriStr)?.add(getGroupPath(provider.groups, group.id));
                     }
                 } else if (isBookmarkItem(currentItem)) {
                     // Handle Bookmark Item
@@ -1502,16 +1464,6 @@ export function registerCommands(
                 vscode.window.showInformationMessage(I18n.getMessage('error.tooManyFiles', total.toString()));
             }
 
-            // Binary extension check
-            const BINARY_EXTENSIONS = new Set([
-                'png', 'jpg', 'jpeg', 'gif', 'bmp', 'ico', 'svg', 'webp',
-                'mp3', 'wav', 'ogg', 'mp4', 'webm', 'mov',
-                'zip', 'tar', 'gz', '7z', 'rar',
-                'exe', 'dll', 'so', 'dylib', 'bin',
-                'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx',
-                'class', 'pyc', 'pyo', 'db', 'sqlite'
-            ]);
-
             // Helper to prevent UI freeze
             const yieldToUI = async () => new Promise(resolve => setTimeout(resolve, 0));
 
@@ -1568,55 +1520,12 @@ export function registerCommands(
                     // Yield every 5 files to prevent freeze
                     if (processed % 5 === 0) await yieldToUI();
 
-                    try {
-                        const uri = vscode.Uri.parse(uriStr);
-                        const ext = getFileExtension(uri.fsPath);
-
-                        // Skip binary files by extension
-                        if (BINARY_EXTENSIONS.has(ext)) {
-                            processed++;
-                            progress.report({ increment: step });
-                            continue;
-                        }
-
-                        // Fix A: Use openTextDocument to respect user encoding settings
-                        // Use try-catch for binary files that VS Code can't open as text
-                        const doc = await vscode.workspace.openTextDocument(uri);
-                        const fileText = doc.getText();
-
-                        // Simple binary check: look for null bytes in the first 1000 chars
-                        if (fileText.slice(0, 1000).indexOf('\0') !== -1) {
-                            processed++;
-                            progress.report({ increment: step });
-                            continue;
-                        }
-
-                        // Limit file size (e.g. 1MB)
-                        if (fileText.length > 1024 * 1024) {
-                            content += `## File: ${vscode.workspace.asRelativePath(uri)}\n(File too large to include)\n\n`;
-                            processed++;
-                            progress.report({ increment: step, message: `(${processed}/${total})` });
-                            continue;
-                        }
-
-                        // Format
-                        const relativePath = vscode.workspace.asRelativePath(uri);
-                        const groupNames = filesToProcessMap.get(uriStr);
-                        let groupInfo = '';
-                        if (groupNames && groupNames.size > 0) {
-                            groupInfo = `> In Group: ${Array.from(groupNames).join(', ')}\n`;
-                        }
-
-                        content += `## File: ${relativePath}\n${groupInfo}`;
-                        content += '```' + (ext || '') + '\n';
-                        content += fileText + '\n';
-                        content += '```\n\n';
-
-                    } catch (e) {
-                        // Fallback for files that cannot be opened as text document
-                        console.error(`Failed to read file ${uriStr}`, e);
-                        content += `## File: ${uriStr}\n(Error reading file)\n\n`;
-                    }
+                    const uri = vscode.Uri.parse(uriStr);
+                    content += await formatFileContext(
+                        uri,
+                        vscode.workspace.asRelativePath(uri),
+                        Array.from(filesToProcessMap.get(uriStr) ?? [])
+                    );
 
                     processed++;
                     progress.report({ increment: step, message: `(${processed}/${total})` });

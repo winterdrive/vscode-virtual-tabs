@@ -44,7 +44,7 @@ graph LR
         subgraph "🦴 Hands  —  Tools"
             Tool1["create_group"]
             Tool2["add_files_to_group"]
-            Tool3["...15 more tools"]
+            Tool3["...18 more tools"]
         end
         Tool1 -- writes --> VT_JSON
         Tool2 -- writes --> VT_JSON
@@ -58,11 +58,11 @@ graph LR
 
 ### Registered Primitives
 
-**Tools (19)**
+**Tools (20)**
 
 | Category | Tool Names |
 |:---|:---|
-| Group Management | `list_groups` `create_group` `rename_group` `move_group` `delete_group` |
+| Group Management | `list_groups` `get_group` `create_group` `rename_group` `move_group` `delete_group` |
 | File Management | `add_files_to_group` `remove_files_from_group` |
 | Project Exploration | `explore_project` `read_file` |
 | Bookmark Management | `create_bookmark` `delete_bookmark` `list_bookmarks` |
@@ -83,7 +83,7 @@ graph LR
 
 The MCP Server exposes the tools listed in [Registered Primitives](#registered-primitives), covering:
 
-- **Group Management**: Create, rename, move, and delete groups
+- **Group Management**: List, read, create, rename, move, and delete groups
 - **File Management**: Add/remove files to/from groups
 - **Project Exploration**: Search project files, read file contents
 - **Bookmark Management**: Create, delete, and list bookmarks
@@ -99,6 +99,7 @@ VirtualTabs MCP Server uses **Optimistic Locking** to protect concurrent writes 
 
 - **Version checking**: Records the file's mtime (last modification time) on read; verifies the version before writing
 - **Automatic conflict retry**: On conflict (`OptimisticLockError`), automatically reloads and retries up to 3 times
+- **Write lock**: The version check and the write happen under a short-lived lock file (`virtualTab.json.lock`), and the file is replaced in one step, so windows and servers in separate processes cannot overwrite each other
 - **Zero external dependencies**: Uses only the Node.js standard `fs` module — no lock libraries required
 
 This means you can:
@@ -125,6 +126,9 @@ npm run build
 ```bash
 npm start -- --workspace-root /path/to/your/workspace
 ```
+
+Add `--pin-workspace` to stay in that folder regardless of MCP Roots. See
+[Agents Window and worktrees](../docs/mcp-setup.md#agents-window-and-worktrees).
 
 ## Development
 

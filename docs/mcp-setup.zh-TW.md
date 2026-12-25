@@ -40,6 +40,26 @@ VirtualTabs 內建完整打包的 MCP 伺服器 (`dist/mcp/index.js`)，讓 AI �
 1. 導覽至 Kiro 的 MCP 整合面板。
 2. 連結 VirtualTabs MCP 伺服器路徑。
 
+## Agents Window 與 worktree
+
+平行的 agent 工作階段通常各自使用不同的 worktree。請將伺服器固定在單一工作階段的資料夾，避免讀到或改到其他工作階段的群組。在編輯器視窗執行 **VirtualTabs: Show MCP Config** 可取得伺服器路徑。以下範例採用 VS Code 的 `mcp.json` 格式，請替換兩個路徑：
+
+```json
+{
+  "servers": {
+    "virtualtabs": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["/absolute/path/to/mcp/index.js", "--workspace-root", "/absolute/path/to/worktree", "--pin-workspace"]
+    }
+  }
+}
+```
+
+使用 `--pin-workspace` 時，伺服器會忽略 MCP Roots 與先前工作階段記住的資料夾；若資料夾不存在，則不會啟動。未使用時，伺服器會採用用戶端的第一個 MCP Root。若用戶端支援 Roots 卻沒有可用的項目，工具會回報尚未設定工作區，除非您指定了 `--workspace-root`。
+
+請 agent 在變更前先確認 `list_groups` 結果中的 `workspaceRoot`，並使用 `get_group` 與 `read_file` 將群組載入為上下文。
+
 ---
 
 ## 🛡️ 安全性與 Agent 技能 (Skills)

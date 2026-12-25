@@ -303,8 +303,8 @@ describe('TempFoldersProvider auto-group commands (real provider.ts code path)',
 
         const saveGroups = jest.fn();
         const loadGroups = jest.fn().mockReturnValue({ groups: [], version: 0 });
-        (provider as unknown as { groupManagers: Map<string, { saveGroups: typeof saveGroups; loadGroups: typeof loadGroups }> }).groupManagers =
-            new Map([['scope:project', { saveGroups, loadGroups }]]);
+        (provider as unknown as { groupManagers: Map<string, { saveGroups: typeof saveGroups; loadGroups: typeof loadGroups; getDiskVersion: () => number }> }).groupManagers =
+            new Map([['scope:project', { saveGroups, loadGroups, getDiskVersion: () => 0 }]]);
         (provider as unknown as { loadedVersions: Map<string, number> }).loadedVersions = new Map([['scope:project', 0]]);
 
         selectGroup(provider, 0, builtInGroup);

@@ -37,7 +37,12 @@
     "engines": {
         "vscode": "^1.75.0"
     },
-    "main": "./dist/extension.js",
+    "capabilities": {
+    "agentsWindow": {
+      "supported": true
+    }
+  },
+  "main": "./dist/extension.js",
     "activationEvents": [
         "onStartupFinished"
     ],

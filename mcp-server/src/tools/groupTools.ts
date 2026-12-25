@@ -1,6 +1,7 @@
+import * as fs from 'fs';
 import { GroupManager, OptimisticLockError } from '../managers/GroupManager.js';
 import { FileManager } from '../managers/FileManager.js';
-import { ErrorType, TempGroup, GroupSummary, ToolResponse } from '../types.js';
+import { ErrorType, TempGroup, GroupFiles, GroupSummary, ToolResponse } from '../types.js';
 import { Logger } from '../utils/Logger.js';
 import { normalizeFilesParam } from '../utils/normalizeParams.js';
 
@@ -32,7 +33,7 @@ export class GroupTools {
   /**
    * List summary information for all groups
    */
-  async listGroups(): Promise<ToolResponse<{ groups: GroupSummary[], totalFiles: number, totalGroups: number }>> {
+  async listGroups(): Promise<ToolResponse<{ workspaceRoot: string, groups: GroupSummary[], totalFiles: number, totalGroups: number }>> {
     try {
       const { groups } = this.groupManager.loadGroups();
       
@@ -48,6 +49,7 @@ export class GroupTools {
       const summaries = this.buildGroupHierarchy(groups);
       
       return Logger.createSuccess({
+        workspaceRoot: this.groupManager.getWorkspaceRoot(),
         groups: summaries,
         totalFiles,
         totalGroups
@@ -55,6 +57,46 @@ export class GroupTools {
     } catch (error) {
       Logger.logError('list_groups', error);
       return Logger.createError(ErrorType.INTERNAL_ERROR, `Failed to list groups: ${error}`);
+    }
+  }
+
+  /**
+   * Get the files of a group and its subgroups
+   */
+  async getGroup(args: { groupId: string }): Promise<ToolResponse<{ workspaceRoot: string, groups: GroupFiles[] }>> {
+    try {
+      const { groups } = this.groupManager.loadGroups();
+      const included = groups.filter(g => g.id === args.groupId);
+      if (included.length === 0) {
+        return Logger.createError(ErrorType.NOT_FOUND, `Group ID not found: ${args.groupId}`);
+      }
+      const ids = new Set([args.groupId]);
+      for (const parent of included) {
+        for (const child of groups) {
+          if (child.parentGroupId !== parent.id || ids.has(child.id)) continue;
+          ids.add(child.id);
+          included.push(child); // visited later by the outer loop
+        }
+      }
+      return Logger.createSuccess({
+        workspaceRoot: this.groupManager.getWorkspaceRoot(),
+        groups: included.map(g => ({
+          id: g.id,
+          name: g.name,
+          parentGroupId: g.parentGroupId,
+          files: (g.files ?? []).map(entry => {
+            const absolutePath = this.fileManager.toAbsolutePath(entry);
+            return {
+              path: this.fileManager.validatePath(absolutePath) ? this.fileManager.toRelativePath(absolutePath) : absolutePath,
+              exists: fs.existsSync(absolutePath),
+              ...g.fileMeta?.[entry]
+            };
+          })
+        }))
+      });
+    } catch (error) {
+      Logger.logError('get_group', error);
+      return Logger.createError(ErrorType.INTERNAL_ERROR, `Failed to get group: ${error}`);
     }
   }
 

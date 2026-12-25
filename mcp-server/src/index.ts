@@ -48,12 +48,9 @@ function saveState(state: McpState): void {
 /**
  * Parse optional command-line arguments.
  */
-function parseArgs(): { workspaceRoot?: string } {
-  const args = process.argv.slice(2);
-
-  if (args.length === 0) {
-    return { workspaceRoot: undefined };
-  }
+function parseArgs(): { workspaceRoot?: string; pinWorkspace: boolean } {
+  const pinWorkspace = process.argv.includes('--pin-workspace');
+  const args = process.argv.slice(2).filter(arg => arg !== '--pin-workspace');
 
   let workspaceRoot: string | undefined;
 
@@ -75,7 +72,7 @@ function parseArgs(): { workspaceRoot?: string } {
     workspaceRoot = args[0];
   }
 
-  return { workspaceRoot };
+  return { workspaceRoot, pinWorkspace };
 }
 
 /**
@@ -105,32 +102,38 @@ function validateWorkspaceRoot(workspaceRoot: string): boolean {
 async function main() {
   try {
     // 1. Parse command-line arguments
-    const { workspaceRoot: cliRoot } = parseArgs();
+    const { workspaceRoot: cliRoot, pinWorkspace } = parseArgs();
+    if (pinWorkspace && !(cliRoot && validateWorkspaceRoot(cliRoot))) {
+      console.error('[ERROR] --pin-workspace requires --workspace-root with an existing directory');
+      process.exit(1);
+    }
 
     // 2. Load cached state
     const state = loadState();
 
-    // 3. Determine initial workspace root (priority: CLI arg > cache)
+    // 3. Determine initial workspace root (CLI arg, or the cache if none was given:
+    //    a mistyped path must not silently select the folder of another session)
     let validatedWorkspaceRoot: string | undefined;
 
     if (cliRoot && validateWorkspaceRoot(cliRoot)) {
       validatedWorkspaceRoot = path.resolve(cliRoot);
       console.error(`[INFO] Using command-line workspace: ${validatedWorkspaceRoot}`);
-    } else if (state.lastWorkspaceRoot && validateWorkspaceRoot(state.lastWorkspaceRoot)) {
+    } else if (!cliRoot && state.lastWorkspaceRoot && validateWorkspaceRoot(state.lastWorkspaceRoot)) {
       validatedWorkspaceRoot = state.lastWorkspaceRoot;
       console.error(`[INFO] Using cached workspace path: ${validatedWorkspaceRoot}`);
     }
 
     // 4. Create the VirtualTabs MCP Server
-    const server = new VirtualTabsMCPServer(validatedWorkspaceRoot);
+    const server = new VirtualTabsMCPServer(validatedWorkspaceRoot, { pinned: pinWorkspace, fromCache: !cliRoot });
 
     // 5. Persist workspace root once the Roots protocol handshake completes.
     // Handshake timing varies by client, so poll periodically for up to 30 s
     // instead of checking only once after a fixed delay, which could miss
     // slower clients and silently skip caching for that session.
+    // A pinned server leaves the shared cache alone.
     let pollAttempts = 0;
     const MAX_POLL_ATTEMPTS = 30;
-    const pollHandle = setInterval(() => {
+    const pollHandle = pinWorkspace ? undefined : setInterval(() => {
       pollAttempts += 1;
       const root = server.getWorkspaceRoot();
       if (root) {

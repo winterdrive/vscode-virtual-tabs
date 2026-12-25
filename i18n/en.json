@@ -176,5 +176,17 @@
     "sendTo.browse.selectButton": "Send Here",
     "sendTo.template.noWorkspace": "Please open a folder/workspace first.",
     "sendTo.template.created": "Created .vscode/sendTargets.json template.",
-    "message.sortClearedForReorder": "Sort preference cleared to allow manual file ordering."
+    "message.sortClearedForReorder": "Sort preference cleared to allow manual file ordering.",
+    "agents.browse": "Choose another folder…",
+    "agents.pickFolder": "Select the folder or worktree of this session",
+    "agents.localOnly": "Only local folders are supported.",
+    "agents.noGroups": "No groups in {0}",
+    "agents.fileCount": "{0} file(s)",
+    "agents.pickGroup": "Select a group",
+    "agents.groupSaved": "Group \"{0}\" saved in {1}",
+    "agents.filesAdded": "{0} file(s) added, {1} already in the group, {2} outside the selected folder",
+    "agents.contextCopied": "Context copied ({0} KB). Paste it into the chat and review it before sending.",
+    "agents.conflict": "The groups were changed by another window or agent. Try again.",
+    "agents.failed": "VirtualTabs: {0}",
+    "agents.editorOnly": "This VirtualTabs command needs the sidebar or editor tabs. Use it in an Editor Window."
 }

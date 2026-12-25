@@ -148,6 +148,12 @@ VirtualTabs provides full AI agent integration via the **Model Context Protocol 
 - 🛡️ **Safety Mode**: Uses the canonical [VirtualTabs Agent Skill](./skills/virtualtabs/SKILL.md) to guide safe tool use and fallbacks.
 - ⚙️ **Setup**: Follow the [MCP Setup Guide](./docs/mcp-setup.md) for current client configuration and Agent Skill installation paths.
 
+### VS Code Agents Window
+
+In the [Agents Window](https://code.visualstudio.com/docs/agents/run/agents-window-configuration#_use-vs-code-extensions-in-the-agents-window), run these commands from the Command Palette: **Add Group**, **Rename Group**, **Add Selected Files to Group**, **Copy File Paths**, and **Copy Context for AI**. Each one asks for the folder or worktree of your session, then for a group. Copied text goes to the clipboard: paste it into the chat and review it before sending. The sidebar, bookmarks, drag and drop, and tab features stay in the Editor Window.
+
+To let agents use the groups of one worktree, see [Agents Window and worktrees](./docs/mcp-setup.md#agents-window-and-worktrees).
+
 ---
 
 ## 💡 Best Practices

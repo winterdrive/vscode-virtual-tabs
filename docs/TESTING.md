@@ -3,8 +3,8 @@
 [繁體中文](./TESTING.zh-TW.md) | English
 
 This is the current, maintained reference for this repo's **automated** test
-suites (v0.19.1 pre-release). The current root baseline is **56 suites /
-330 tests** (52 unit suites and 4 property suites). If you find older local notes describing manual test
+suites (v0.19.1 pre-release). The current root baseline is **63 suites /
+371 tests** (59 unit suites and 4 property suites). If you find older local notes describing manual test
 checklists for specific past issues, they don't describe the actual current
 suite — don't use them to judge current behavior or coverage.
 
@@ -38,7 +38,8 @@ out of that sharing and slow down every future first run.
 
 There is no separate `mcp-server` test suite in this repo (unlike
 PromptManager's `mcp-server/`) — `mcp-server/` here is build-only (`tsc`,
-`esbuild`), with no `src/test/` directory.
+`esbuild`), with no `src/test/` directory. The bundled server is tested over
+stdio by `src/test/unit/mcpServerWorkspace.test.ts`.
 
 ## Root unit tests (`src/test/unit/`)
 
@@ -55,6 +56,7 @@ PromptManager's `mcp-server/`) — `mcp-server/` here is build-only (`tsc`,
 | `builtInGroupInit.test.ts` | Built-in group injection condition: the fixed `!groups.some(g => g.builtIn)` check injects built-in even when user groups already exist (unlike the old buggy `groups.length === 0` check, which is also tested here as a documented regression baseline), keeps it first, and never double-injects |
 | `builtInGroupSyncPersistence.test.ts` | Built-in tab and editor-group topology snapshots refresh the TreeView without rewriting config; duplicate events are ignored; scoped creates and built-in duplication paint before a target-only debounced save; multi-root duplication targets Workspace Config and single-folder duplication targets its folder scope |
 | `commandsGetAllFilesRecursiveCycleGuard.test.ts` | Command-layer recursive file collection delegates to the shared cycle-safe traversal helper, returns each nested file once, and terminates on both multi-group and self-referential cycles |
+| `commandRegression.test.ts` | Everyday commands through the real `registerCommands`, provider and config file: add, rename, duplicate, reorder, remove, copy/paste, sort, close all, copy paths and context. After each one, a freshly loaded provider must show the same groups. The mocked `Uri` spells drive letters like VS Code (`c%3A`) |
 | `configReloadNotification.test.ts` | `buildReloadMessage`/`dispatchReloadNotification`: i18n message fallback chain, uses `setStatusBarMessage` (3000ms) rather than a popup on success, suppresses notification during internal saves or failed reloads |
 | `copyGroupName.test.ts` | `I18n.stripCopyPostfix`: strips a trailing "copy" postfix with/without an index, leaves non-matching names unchanged, and round-trips through `getCopyGroupName` so repeated duplication doesn't stack postfixes |
 | `dragAndDropHiddenFiles.test.ts` | Drag-drop folder expansion filters out dot-prefixed hidden folders (e.g. `.git`) while still surfacing dot-prefixed hidden *files* (e.g. `.gitignore`), and correctly skips all descendants of a hidden folder |
@@ -83,6 +85,12 @@ PromptManager's `mcp-server/`) — `mcp-server/` here is build-only (`tsc`,
 | `sendToLoadTargets.test.ts` | `SendToManager.loadSendTargets` sanitizes malformed target entries: drops entries missing a path or name, drops entries with an empty/non-string path array, returns empty for an all-malformed list, and leaves valid entries untouched |
 | `skillGeneratorBuildSkillBody.test.ts` | Skill generation reports an actionable error when the packaged `SKILL.md` template is absent, while the success path strips frontmatter and substitutes the generated script path |
 | `sourceScopeId.test.ts` | Injection/removal/routing of the `sourceScopeId` field used to track which scope a group came from: injects into all groups without touching other fields, removal strips it from serialized JSON, and routing skips groups with an invalid or missing `sourceScopeId` |
+| `agentsWindow.test.ts` | Agents Window commands on real temporary folders: folder and group pickers, create/rename/add files, copying paths and context with subgroups, edits made while a prompt is open, and editor-only commands |
+| `groupManagerConcurrency.test.ts` | Four processes writing the same config lose no groups; outdated saves are rejected, abandoned locks are taken over, and a file that is unreadable only momentarily is not reset |
+| `groupMerge.test.ts` | Three-way merge of groups: additions, deletions, field conflicts, file lists, bookmarks, metadata, order, and orphaned subgroups |
+| `mcpServerWorkspace.test.ts` | Runs the bundled MCP server over stdio: Roots decoding and changes, no fallback to an earlier session's folder, `--pin-workspace`, `get_group`, and two servers writing at once |
+| `providerConflictMerge.test.ts` | The real `TempFoldersProvider` save path merges changes from another window or MCP server, keeps edits that were waiting to be saved, and reloads changes missed during its own save |
+| `vtCliWorktree.test.ts` | The `vt` CLI keeps the groups of a linked worktree inside the main checkout separate, while a submodule still uses the enclosing project |
 
 ## Property-based tests (`src/test/properties/`)
 
@@ -132,6 +140,7 @@ scrolls.
 | `autoGroupBookmarksAndBuiltIn.ui.test.ts` | Two v0.7.8 regressions found via manual testing, reproduced end-to-end: (1) **#96** — Auto Group by Extension previously moved only the file, not its bookmark, because the fix in #81 only touched the MCP-tool layer (`core/AutoGrouper.ts`), never the real tree-view command path in `provider.ts`; (2) **#99** — auto sub-groups created from the built-in group were invisible under an active scope filter and, once visible, were being silently persisted into whichever real scope's config happened to be first. Deliberately written as real end-to-end tests because the unit tests added alongside #96/#99 use a hand-built provider harness with a mocked `vscode` module — exactly the kind of gap that let both bugs ship in the first place |
 | `dragAndDrop.ui.test.ts` | Real pointer drag-and-drop in the tree (W3C actions, so VS Code's own tree DnD runs and the extension receives a genuine `DataTransfer`): a file dragged from group A to group B — a project file and, on Windows, a file on another drive (**#154**) — ends up only in B; and dragging a group into its own child or onto itself shows the "circular nesting" / "cannot nest a group into itself" error and changes nothing. Includes a positive control (an unrelated group nests fine) so "nothing changed" can't mean "the drag did nothing" |
 | `deleteFile.ui.test.ts` | Right-click **Delete File**: the real context menu and the real modal confirmation. Cancel keeps the file on disk and in the group; **Move to Trash** deletes a project file and, on Windows, a real file on another drive from disk and removes it from the group. Group rows are looked up *inside* the group, because a file open in an editor is also listed under "Currently Open Files". **Side effects:** the test creates real files (one under `Repo-A`, and on Windows one in `D:\vt-ui-delete-test`, removed afterwards) and the files it deletes stay in the OS Recycle Bin / Trash |
+| `groupActions.ui.test.ts` | Results, not just presence, of group actions: rename, duplicate, sub-group, move, remove with Cancel, sort and clear, open/close all files, Copy Context for AI (reads and overwrites the system clipboard), and changes written by another window or agent, including at the same moment as a local edit |
 
 ### `src/test/ui/selfRoot/` — dedicated self-root E2E suite
 
@@ -201,8 +210,8 @@ regression signal, and do not add real coverage assertions to it.
   `1.96.0`** via `extest`'s `-c` flag — independent of this extension's own
   `engines.vscode` compatibility floor (`^1.75.0`), which is what actually
   ships to users.
-- **No `mcp-server` test suite exists in this repo** — `mcp-server/` is
-  build-only. If MCP-tool-layer bugs like #96 recur, remember the lesson
+- **No separate `mcp-server` test suite exists in this repo** — only workspace
+  selection, `get_group`, and concurrent writes are tested over stdio. If MCP-tool-layer bugs like #96 recur, remember the lesson
   from `autoGroupBookmarksAndBuiltIn.ui.test.ts`: a fix at the MCP-tool layer
   does not automatically cover the real tree-view command path in
   `provider.ts`, and vice versa.

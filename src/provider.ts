@@ -8,8 +8,10 @@ import { AutoGrouper } from './core/AutoGrouper';
 import { BookmarkManager } from './core/BookmarkManager';
 import { FileMetaManager } from './core/FileMetaManager';
 import { GroupManager, OptimisticLockError } from './core/GroupManager';
+import { mergeGroups } from './core/GroupMerge';
 import { PathUtils } from './core/PathUtils';
 import { ConfigScopeDiscovery } from './core/ConfigScopeDiscovery';
+import { matchesStoredFileEntry } from './core/FileEntryMatcher';
 import { removeStoredFileEntriesFromGroup } from './core/GroupFileRemoval';
 
 export const BUILTIN_SCOPE_ID = '__builtin__';
@@ -62,6 +64,8 @@ export class TempFoldersProvider implements vscode.TreeDataProvider<vscode.TreeI
     private groupManagers: Map<string, GroupManager> = new Map();
     // 各 scope 的最後載入版本號（用於 optimistic locking）
     private loadedVersions: Map<string, number> = new Map();
+    // 各 scope 最後一次載入或儲存的內容（儲存格式），衝突時作為三方合併的基準
+    private baseGroups: Map<string, TempGroup[]> | undefined;
     // 已探索的 ConfigScope 陣列
     public configScopes: ConfigScope[] = [];
 
@@ -119,6 +123,7 @@ export class TempFoldersProvider implements vscode.TreeDataProvider<vscode.TreeI
         }
         this.groupManagers.clear();
         this.loadedVersions.clear();
+        this.baseGroups?.clear();
 
         for (const scope of this.configScopes) {
             const gm = new GroupManager(this.getConfigStorageRoot(scope));
@@ -464,6 +469,7 @@ export class TempFoldersProvider implements vscode.TreeDataProvider<vscode.TreeI
             this.isInternalSaving = true;
 
             // 對每個 scope 執行儲存
+            const mergedScopeIds: string[] = [];
             for (const [scopeId, scopeGroups] of groupsByScopeId) {
                 const gm = this.groupManagers.get(scopeId);
                 if (!gm) continue;
@@ -472,35 +478,64 @@ export class TempFoldersProvider implements vscode.TreeDataProvider<vscode.TreeI
                 const scopeRoot = scope?.uri.fsPath;
                 const storageGroups = this.toStorageGroups(scopeGroups, scopeRoot);
 
-                try {
-                    const currentVersion = this.loadedVersions.get(scopeId) ?? 0;
-
-                    gm.saveGroups(storageGroups, currentVersion);
-
-                    // 更新版本號
-                    const { version } = gm.loadGroups();
-                    this.loadedVersions.set(scopeId, version);
-                } catch (err) {
-                    if (err instanceof OptimisticLockError) {
-                        console.warn(`VirtualTabs: OptimisticLockError on save for scope "${scopeId}" — reloading version and retrying once`);
-                        const { version } = gm.loadGroups();
-                        gm.saveGroups(storageGroups, version);
-                        const { version: savedVersion } = gm.loadGroups();
-                        this.loadedVersions.set(scopeId, savedVersion);
-                    } else {
-                        throw err;
-                    }
+                if (this.saveScope(scopeId, gm, storageGroups, scopeRoot)) {
+                    mergedScopeIds.push(scopeId);
                 }
             }
 
+            // 已併入其他視窗或 MCP 的變更，讓畫面與磁碟一致
+            for (const scopeId of mergedScopeIds) {
+                this.loadGroups(scopeId);
+            }
+            if (mergedScopeIds.length > 0) {
+                this.refresh(false);
+            }
+
             // 重置旗標
+            const savedScopeIds = [...groupsByScopeId.keys()];
             setTimeout(() => {
                 this.isInternalSaving = false;
+                // 旗標期間忽略的事件可能來自其他視窗或 MCP，補上重新載入
+                for (const scopeId of savedScopeIds) {
+                    const diskVersion = this.groupManagers.get(scopeId)?.getDiskVersion();
+                    if (diskVersion !== undefined && diskVersion !== this.loadedVersions.get(scopeId)) {
+                        this.onExternalFileChange(scopeId);
+                    }
+                }
             }, 500);
         } catch (error) {
             this.isInternalSaving = false;
             console.error('Failed to save VirtualTabs data file:', error);
             vscode.window.showErrorMessage(`${I18n.getMessage('error.saveConfigFailed') || 'Failed to save virtualTab.json'}: ${error instanceof Error ? error.message : String(error)}`);
+        }
+    }
+
+    /**
+     * 儲存單一 scope。若磁碟內容已被其他視窗或 MCP 更新，先合併雙方變更再寫入。
+     * @returns 是否併入了外部變更
+     */
+    private saveScope(scopeId: string, gm: GroupManager, mine: TempGroup[], scopeRoot?: string): boolean {
+        this.baseGroups ??= new Map();
+        let version = this.loadedVersions.get(scopeId) ?? 0;
+        let groups = mine;
+
+        for (let attempt = 1; ; attempt++) {
+            try {
+                gm.saveGroups(groups, version);
+                this.loadedVersions.set(scopeId, gm.loadGroups().version);
+                this.baseGroups.set(scopeId, structuredClone(groups));
+                return groups !== mine;
+            } catch (err) {
+                if (!(err instanceof OptimisticLockError) || attempt === 3) throw err;
+                console.warn(`VirtualTabs: config for scope "${scopeId}" changed on disk — merging`);
+                const disk = gm.loadGroups();
+                if (!this.validateGroups(disk.groups)) {
+                    throw new Error(I18n.getMessage('error.invalidConfigFormat'));
+                }
+                const theirs = this.fromStorageGroups(this.migrateGroups(disk.groups), scopeRoot).filter(g => !g.builtIn);
+                groups = mergeGroups(this.baseGroups.get(scopeId) ?? [], mine, this.toStorageGroups(theirs, scopeRoot));
+                version = disk.version;
+            }
         }
     }
 
@@ -512,6 +547,9 @@ export class TempFoldersProvider implements vscode.TreeDataProvider<vscode.TreeI
         if (this.isInternalSaving) {
             return;
         }
+
+        // 重新載入會取代記憶體內容，先寫入尚未儲存的編輯，避免遺失
+        this.flushPendingSave();
 
         // Option A: Silent reload of UI
         const success = this.loadGroups(scopeId);
@@ -555,6 +593,9 @@ export class TempFoldersProvider implements vscode.TreeDataProvider<vscode.TreeI
                 const { groups: saved, version } = gm.loadGroups();
                 this.loadedVersions.set(scopeId, version);
 
+                this.baseGroups ??= new Map();
+                this.baseGroups.set(scopeId, []);
+
                 // 移除舊的該 scope 群組（保留其他 scope 和內建群組）
                 this.groups = this.groups.filter(g => g.builtIn || g.sourceScopeId !== scopeId);
 
@@ -572,12 +613,14 @@ export class TempFoldersProvider implements vscode.TreeDataProvider<vscode.TreeI
                         .filter(g => !g.builtIn)
                         .map(g => ({ ...g, sourceScopeId: scopeId }));
                     this.groups.push(...withScopeId);
+                    this.baseGroups.set(scopeId, structuredClone(this.toStorageGroups(withScopeId, scopeRoot)));
                 }
                 return true;
             }
 
             // 載入所有 scope 的群組
             const allGroups: TempGroup[] = [];
+            this.baseGroups = new Map();
 
             for (const scope of this.configScopes) {
                 const gm = this.groupManagers.get(scope.id);
@@ -600,6 +643,7 @@ export class TempFoldersProvider implements vscode.TreeDataProvider<vscode.TreeI
                         .filter(g => !g.builtIn)
                         .map(g => ({ ...g, sourceScopeId: scope.id }));
                     allGroups.push(...withScopeId);
+                    this.baseGroups.set(scope.id, structuredClone(this.toStorageGroups(withScopeId, scope.uri.fsPath)));
                 } else {
                     console.error(`VirtualTabs: Loaded data for scope "${scope.id}" failed validation`);
                     vscode.window.showErrorMessage(I18n.getMessage('error.invalidConfigFormat') || 'Invalid format in virtualTab.json. Please check the file structure.');
@@ -1369,7 +1413,8 @@ export class TempFoldersProvider implements vscode.TreeDataProvider<vscode.TreeI
                         const tabUri = getTabUri(tab);
                         if (tabUri) {
                             const tabUriStr = tabUri.toString();
-                            if (files.includes(tabUriStr)) {
+                            // Reloaded entries spell the drive letter differently (C: vs c%3A)
+                            if (files.some(file => matchesStoredFileEntry(file, tabUriStr, tabUri.fsPath))) {
                                 tabsToClose.push(tab);
                             }
                         }
