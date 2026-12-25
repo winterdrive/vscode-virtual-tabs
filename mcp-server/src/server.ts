@@ -26,7 +26,6 @@ import * as path from 'path';
 import * as fs from 'fs';
 import { z } from 'zod';
 import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
-import { zodToJsonSchema } from './utils/zodToJsonSchema.js';
 import { normalizeFilesParam, coerceArgs } from './utils/normalizeParams.js';
 import { TempGroup } from './types.js';
 import { GroupManager } from './managers/GroupManager.js';
@@ -49,6 +48,12 @@ const SERVER_VERSION = '0.4.0';
 const LOG_LEVEL_ORDER: LoggingLevel[] = [
   'debug', 'info', 'notice', 'warning', 'error', 'critical', 'alert', 'emergency',
 ];
+
+/** Describes the parameters of a tool to MCP clients. */
+function toInputSchema(shape: z.ZodRawShape) {
+  const { $schema, ...schema } = z.toJSONSchema(z.object(shape), { io: 'input' });
+  return { ...schema, type: 'object' as const };
+}
 
 // ── Tool definitions (schemas) ─────────────────────────────────────────────────────
 
@@ -563,7 +568,7 @@ export class VirtualTabsMCPServer {
       tools: Object.entries(TOOL_DEFS).map(([name, def]) => ({
         name,
         description: def.description,
-        inputSchema: zodToJsonSchema(def.schema),
+        inputSchema: toInputSchema(def.schema),
       })),
     }));
 

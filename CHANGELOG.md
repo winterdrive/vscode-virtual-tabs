@@ -11,6 +11,7 @@ All notable changes to the "VirtualTabs" extension will be documented in this fi
 - **fix(groups):** on Windows, Close All Group Files closes files of groups reloaded from disk, and Paste no longer adds the same file twice ([#183](https://github.com/winterdrive/vscode-virtual-tabs/pull/183)).
 - **fix(groups):** files with `%`, `#` or `?` in their name open and save correctly ([#184](https://github.com/winterdrive/vscode-virtual-tabs/pull/184)).
 - **fix(mcp):** workspace folders with encoded characters in their path are recognized, and a client that reports no folders clears the previous one ([#183](https://github.com/winterdrive/vscode-virtual-tabs/pull/183)).
+- **fix(mcp):** tools describe their parameters with the right types and mark only the needed ones as required. Before, every parameter was announced as required text, so an AI client that followed the description could not add files or bookmarks. Numbers and lists sent as text are accepted again ([#186](https://github.com/winterdrive/vscode-virtual-tabs/pull/186)).
 - **chore(deps):** update `cross-spawn` and `hono` in `mcp-server` ([#185](https://github.com/winterdrive/vscode-virtual-tabs/pull/185)).
 
 ## [0.19.1] - Symlink Drops & Dependency Updates (pre-release) - 2026-12-23

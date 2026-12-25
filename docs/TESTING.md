@@ -4,7 +4,7 @@
 
 This is the current, maintained reference for this repo's **automated** test
 suites (v0.21.0 pre-release). The current root baseline is **65 suites /
-398 tests** (61 unit suites and 4 property suites). If you find older local notes describing manual test
+400 tests** (61 unit suites and 4 property suites). If you find older local notes describing manual test
 checklists for specific past issues, they don't describe the actual current
 suite — don't use them to judge current behavior or coverage.
 
