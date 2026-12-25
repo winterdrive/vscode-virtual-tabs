@@ -66,7 +66,8 @@ export class PathUtils {
    * Convert to file:// URI format
    */
   toFileUri(filePath: string): string {
-    const absolutePath = this.toAbsolutePath(filePath);
+    // These would otherwise be read back as an escape, a fragment or a query, cutting off the file name.
+    const absolutePath = this.toAbsolutePath(filePath).replace(/[%#?]/g, encodeURIComponent);
     if (process.platform === 'win32') {
       const normalized = absolutePath.replace(/\\/g, '/');
       return `file:///${normalized}`;

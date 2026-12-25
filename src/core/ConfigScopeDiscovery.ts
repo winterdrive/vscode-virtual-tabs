@@ -9,6 +9,7 @@
 
 import * as vscode from 'vscode';
 import { ConfigScope, TempGroup } from '../types.js';
+import { getChosenFolder, isAgentsWindow } from './WorkspaceFolders';
 
 export class ConfigScopeDiscovery {
     /**
@@ -23,6 +24,12 @@ export class ConfigScopeDiscovery {
      *   因此略過該 workspace scope，只保留 folder scope 作為唯一資料來源。
      */
     static discover(): ConfigScope[] {
+        // Agents Window 中使用者改選的資料夾，取代工作區資料夾
+        const chosenFolder = getChosenFolder();
+        if (chosenFolder) {
+            return [ConfigScopeDiscovery.createFolderScope(chosenFolder)];
+        }
+
         const scopes: ConfigScope[] = [];
 
         // 為每個 workspaceFolder 建立 folder scope
@@ -34,7 +41,8 @@ export class ConfigScopeDiscovery {
         }
 
         // 多根工作區：workspaceFile 存在時，建立 workspace scope
-        if (vscode.workspace.workspaceFile) {
+        // Agents Window 的 workspaceFile 是 VS Code 內部檔案，不是使用者的專案，不可當成 scope
+        if (vscode.workspace.workspaceFile && !isAgentsWindow()) {
             const workspaceScope = ConfigScopeDiscovery.createWorkspaceScope(vscode.workspace.workspaceFile);
             const isSelfRootAlias = scopes.some(scope => scope.id === workspaceScope.id);
             if (!isSelfRootAlias) {

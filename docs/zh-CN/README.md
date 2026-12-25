@@ -57,7 +57,9 @@ VirtualTabs 内置 MCP server，让 AI agent 可以管理工作区分组。当�
 
 ### VS Code Agents Window
 
-在 [Agents Window](https://code.visualstudio.com/docs/agents/run/agents-window-configuration#_use-vs-code-extensions-in-the-agents-window) 中，可从命令面板新建和重命名组、添加文件，以及复制组的文件路径或 AI 上下文。每个命令都会先让您选择会话的文件夹或 worktree，再选择组。请将复制的内容粘贴到对话中，确认后再发送。侧边栏、书签、拖放和标签页功能仍在编辑器窗口中使用。
+在 [Agents Window](https://code.visualstudio.com/docs/agents/run/agents-window-configuration#_use-vs-code-extensions-in-the-agents-window) 中，会话文件夹的组会自动在“更改”与“文件”旁的标签页中打开。操作方式与侧边栏相同：同样的右键菜单与按钮、多选、键盘操作、拖放、书签，以及“当前已打开文件”。要添加文件，请右键点击组并选择 **添加文件…**。右上角的文件夹按钮可切换到其他文件夹或 worktree。
+
+标签页关闭后不会再自动打开，从命令面板运行 **VirtualTabs: 打开群组面板** 即可恢复。文件类型图标与 Git 状态颜色只显示在侧边栏。
 
 要让 agent 使用特定 worktree 的组，请参阅 [Agents Window and worktrees](../mcp-setup.md#agents-window-and-worktrees)。
 

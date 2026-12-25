@@ -179,7 +179,9 @@ VirtualTabs provides full AI agent integration via the **Model Context Protocol 
 
 ### VS Code Agents Window
 
-In the [Agents Window](https://code.visualstudio.com/docs/agents/run/agents-window-configuration#_use-vs-code-extensions-in-the-agents-window), run these commands from the Command Palette: **Add Group**, **Rename Group**, **Add Selected Files to Group**, **Copy File Paths**, and **Copy Context for AI**. Each one asks for the folder or worktree of your session, then for a group. Copied text goes to the clipboard: paste it into the chat and review it before sending. The sidebar, bookmarks, drag and drop, and tab features stay in the Editor Window.
+In the [Agents Window](https://code.visualstudio.com/docs/agents/run/agents-window-configuration#_use-vs-code-extensions-in-the-agents-window), the groups of your session's folder open in a tab next to Changes and Files. The tab works like the sidebar: the same right-click menus and buttons, multi-select, keyboard navigation, drag and drop, bookmarks, and Currently Open Files. To add files, right-click a group and choose **Add Files…**. The folder button at the top right switches to another folder or worktree.
+
+If you close the tab, it stays closed until you run **VirtualTabs: Open Groups Panel** from the Command Palette. File-type icons and Git status colors appear only in the sidebar.
 
 To let agents use the groups of one worktree, see [Agents Window and worktrees](https://raw.githubusercontent.com/winterdrive/vscode-virtual-tabs/main/docs/mcp-setup.md#agents-window-and-worktrees).
 
@@ -1517,8 +1519,8 @@ Source: [Testing](https://raw.githubusercontent.com/winterdrive/vscode-virtual-t
 [繁體中文](https://raw.githubusercontent.com/winterdrive/vscode-virtual-tabs/main/docs/TESTING.zh-TW.md) | English
 
 This is the current, maintained reference for this repo's **automated** test
-suites (v0.19.1 pre-release). The current root baseline is **63 suites /
-371 tests** (59 unit suites and 4 property suites). If you find older local notes describing manual test
+suites (v0.19.1 pre-release). The current root baseline is **65 suites /
+398 tests** (61 unit suites and 4 property suites). If you find older local notes describing manual test
 checklists for specific past issues, they don't describe the actual current
 suite — don't use them to judge current behavior or coverage.
 
@@ -1531,6 +1533,7 @@ If you add, rename, or remove a test file, update this doc in the same PR.
 | Root unit + property tests | `npm test` | `tsc -p ./` then `jest --runInBand` against `**/src/test/**/*.test.ts` (excludes `src/test/ui/`) — this glob picks up **both** `src/test/unit/*.test.ts` and `src/test/properties/*.test.ts` in the same run, mocking `vscode` per-file rather than through a shared mock module |
 | Coverage | `npm run test:coverage` | Same as `npm test` plus `--coverage`; `jest.config.js` only tracks coverage for `FileEntryMatcher.ts`, `GroupFileRemoval.ts`, `GroupFileTargets.ts` with a 90/80/90/90 threshold (stmts/branches/funcs/lines) — not repo-wide |
 | Property tests only | `npm run test:properties` | Same Jest run, filtered to `src/test/properties` — useful when iterating on just the fast-check generators |
+| Agents Window UI suite | `npm run test:agents` | Drives the panel in the real Agents Window of the installed VS Code with real mouse and keyboard input — see "Agents Window suite" below. `npm run test:agents -- files input` runs only some parts |
 | UI/E2E setup | `npm run test:ui:setup` | `extest setup-tests` — downloads/prepares the VS Code + ChromeDriver instance used by all `test:ui*` scripts, without running anything |
 | Main UI/E2E suite | `npm run test:ui` | Compiles UI tests (`tsconfig.test.ui.json`) then `extest setup-and-run` against `out/test/ui/**/*.test.js`, opening `test-resources/multi-root/virtual-tabs.code-workspace`, pinned to VS Code `1.96.0` |
 | Demo recording | `npm run test:ui:demo` | Runs **only** `out/test/ui/demo/groupOrganize.demo.js` against `test-resources/demo-workspace`, and writes generated VS Code settings + a `test-results/demo-vscode-settings.generated.json` output file first — see "Demo script" below, this is not a regression test |
@@ -1599,7 +1602,9 @@ stdio by `src/test/unit/mcpServerWorkspace.test.ts`.
 | `sendToLoadTargets.test.ts` | `SendToManager.loadSendTargets` sanitizes malformed target entries: drops entries missing a path or name, drops entries with an empty/non-string path array, returns empty for an all-malformed list, and leaves valid entries untouched |
 | `skillGeneratorBuildSkillBody.test.ts` | Skill generation reports an actionable error when the packaged `SKILL.md` template is absent, while the success path strips frontmatter and substitutes the generated script path |
 | `sourceScopeId.test.ts` | Injection/removal/routing of the `sourceScopeId` field used to track which scope a group came from: injects into all groups without touching other fields, removal strips it from serialized JSON, and routing skips groups with an invalid or missing `sourceScopeId` |
-| `agentsWindow.test.ts` | Agents Window commands on real temporary folders: folder and group pickers, create/rename/add files, copying paths and context with subgroups, edits made while a prompt is open, and editor-only commands |
+| `groupsPanel.test.ts` | Host side of the Agents Window panel with a fake webview: opening by itself, keeping expansion and selection, arguments passed to commands, refusing commands that the menu does not offer, and handing drops to the sidebar's controller |
+| `panelMenu.test.ts` | Reading the sidebar's menus from `package.json`: `when` clauses (every one in the manifest must be supported), order, separators, submenus, multi-select, and an icon for every button |
+| `workspaceFolders.test.ts` | The folder chosen in the Agents Window panel: scopes, relative paths, leaving out VS Code's internal workspace file, and file names with `#`, `%`, or `?` |
 | `groupManagerConcurrency.test.ts` | Four processes writing the same config lose no groups; outdated saves are rejected, abandoned locks are taken over, and a file that is unreadable only momentarily is not reset |
 | `groupMerge.test.ts` | Three-way merge of groups: additions, deletions, field conflicts, file lists, bookmarks, metadata, order, and orphaned subgroups |
 | `mcpServerWorkspace.test.ts` | Runs the bundled MCP server over stdio: Roots decoding and changes, no fallback to an earlier session's folder, `--pin-workspace`, `get_group`, and two servers writing at once |
@@ -1710,6 +1715,25 @@ click-ripple cues, and produces `test-results/demo-raw.mp4` for turning into
 README/marketing assets. It is not run as part of `test:ui` and asserts
 nothing meaningful about correctness — do not treat a failure here as a
 regression signal, and do not add real coverage assertions to it.
+
+## Agents Window suite (`src/test/agents/`)
+
+VS Code does not show extension views in the Agents Window, so VirtualTabs draws
+its tree in a webview tab there. `vscode-extension-tester` cannot open that
+window; this suite starts the installed VS Code itself (set `VSCODE_PATH` to use
+another one) and drives it over the Chrome DevTools Protocol. It needs Node 22 or
+later and takes about two and a half minutes. Not part of CI.
+
+- `run.mjs` has the tests in parts: `window`, `groups`, `files`, `input`,
+  `copy`, and `parity`. Up to three run at once, each in its own VS Code with a
+  temporary profile, home folder, and workspace.
+- `parity` opens the same groups in an editor window and in the Agents Window, and
+  compares the context menus of the sidebar and the panel entry by entry.
+- A full run fails if a command in the sidebar's menus is not used by any test.
+  Exceptions are listed at the end of `run.mjs`: scope headers, which only appear
+  with several folders, and **Reveal in File Explorer**, which opens a system window.
+- The `copy` part uses the system clipboard, and puts its previous text back.
+- After a failure, the temporary folder is kept, with a screenshot of the moment.
 
 ## Known limitations
 

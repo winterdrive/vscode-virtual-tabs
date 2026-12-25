@@ -180,13 +180,7 @@
     "agents.browse": "选择其他文件夹…",
     "agents.pickFolder": "选择此会话的文件夹或 worktree",
     "agents.localOnly": "仅支持本地文件夹。",
-    "agents.noGroups": "{0} 没有群组",
-    "agents.fileCount": "{0} 个文件",
-    "agents.pickGroup": "选择群组",
-    "agents.groupSaved": "群组“{0}”已保存至 {1}",
-    "agents.filesAdded": "已添加 {0} 个文件，{1} 个已在群组中，{2} 个不在所选文件夹内",
-    "agents.contextCopied": "已复制上下文（{0} KB）。请粘贴到对话中，确认内容后再发送。",
-    "agents.conflict": "群组已被其他窗口或 Agent 更改，请重试。",
     "agents.failed": "VirtualTabs：{0}",
-    "agents.editorOnly": "此 VirtualTabs 命令需要侧边栏或编辑器标签页，请在编辑器窗口中使用。"
+    "agents.panel.title": "VirtualTabs 群组",
+    "agents.panel.changeFolder": "更改文件夹"
 }

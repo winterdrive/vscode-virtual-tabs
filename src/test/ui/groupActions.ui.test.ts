@@ -123,6 +123,8 @@ async function menuEntry(title: string): Promise<WebElement> {
 /** Right-clicks a row and follows a menu path, e.g. ['Copy...', 'Copy Context for AI']. */
 async function runMenu(row: WebElement, ...menuPath: string[]): Promise<void> {
     await driver().actions().contextClick(row).perform();
+    // VS Code ignores a click on a menu that has only just opened.
+    await driver().sleep(400);
     for (const title of menuPath.slice(0, -1)) {
         await driver().actions().move({ origin: await menuEntry(title) }).perform();
         await driver().sleep(500);

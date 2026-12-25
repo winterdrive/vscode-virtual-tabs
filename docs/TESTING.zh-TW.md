@@ -4,7 +4,7 @@
 
 繁體中文 | [English](./TESTING.md)
 
-這是本儲存庫 **v0.19.1 預發行版**自動化測試套件目前維護中的權威參考文件。目前根目錄基準為 **63 個套件／371 個測試**（59 個單元測試套件與 4 個屬性測試套件）。如果您發現有較舊的本地筆記描述特定過往議題的手動測試檢查清單，那些都不能反映目前實際的測試套件——請勿用來判斷目前的行為或覆蓋率。
+這是本儲存庫 **v0.19.1 預發行版**自動化測試套件目前維護中的權威參考文件。目前根目錄基準為 **65 個套件／398 個測試**（61 個單元測試套件與 4 個屬性測試套件）。如果您發現有較舊的本地筆記描述特定過往議題的手動測試檢查清單，那些都不能反映目前實際的測試套件——請勿用來判斷目前的行為或覆蓋率。
 
 若您新增、重新命名或移除測試檔案，請在同一個 PR 中一併更新本文件。
 
@@ -15,6 +15,7 @@
 | 根目錄單元測試 + 屬性測試 | `npm test` | 先執行 `tsc -p ./`，再對 `**/src/test/**/*.test.ts`（排除 `src/test/ui/`）執行 `jest --runInBand` —— 這個 glob 樣式會在同一次執行中**同時**抓到 `src/test/unit/*.test.ts` 與 `src/test/properties/*.test.ts`，且每個檔案各自模擬（mock）`vscode`，而非透過共用的模擬模組 |
 | 覆蓋率 | `npm run test:coverage` | 與 `npm test` 相同，另外加上 `--coverage`；`jest.config.js` 只針對 `FileEntryMatcher.ts`、`GroupFileRemoval.ts`、`GroupFileTargets.ts` 追蹤覆蓋率，門檻為 90/80/90/90（陳述式/分支/函式/行數）——並非整個儲存庫的覆蓋率 |
 | 僅執行屬性測試 | `npm run test:properties` | 同一組 Jest 執行，篩選只跑 `src/test/properties` —— 適合只想反覆調整 fast-check 產生器時使用 |
+| Agents Window UI 套件 | `npm run test:agents` | 在已安裝的 VS Code 中，以真實滑鼠與鍵盤操作 Agents Window 的面板，請見下方「Agents Window 套件」。`npm run test:agents -- files input` 只執行指定部分 |
 | UI/E2E 設置 | `npm run test:ui:setup` | 執行 `extest setup-tests` —— 下載／準備供所有 `test:ui*` 腳本使用的 VS Code + ChromeDriver 執行個體，但不會實際執行任何測試 |
 | 主要 UI/E2E 套件 | `npm run test:ui` | 先以 `tsconfig.test.ui.json` 編譯 UI 測試，再對 `out/test/ui/**/*.test.js` 執行 `extest setup-and-run`，開啟 `test-resources/multi-root/virtual-tabs.code-workspace`，並固定使用 VS Code `1.96.0` |
 | 展示錄製 | `npm run test:ui:demo` | **僅**針對 `test-resources/demo-workspace` 執行 `out/test/ui/demo/groupOrganize.demo.js`，並會先寫入產生的 VS Code 設定，以及一份 `test-results/demo-vscode-settings.generated.json` 輸出檔案 —— 詳見下方「Demo script」，這**不是**回歸測試 |
@@ -81,7 +82,9 @@ editorGrouper/VirtualTabs 本身）共用同一份快取，而不必各自下載
 | `sendToLoadTargets.test.ts` | `SendToManager.loadSendTargets` 會清理格式錯誤的目標項目：捨棄缺少 path 或 name 的項目、捨棄 path 陣列為空或非字串的項目、當清單全部格式錯誤時回傳空陣列，並保留有效項目不變 |
 | `skillGeneratorBuildSkillBody.test.ts` | 當封裝後的 `SKILL.md` template 缺失時回報可採取行動的錯誤；成功路徑則驗證移除 frontmatter 並代入產生的 script path |
 | `sourceScopeId.test.ts` | 用於追蹤群組來源範圍的 `sourceScopeId` 欄位之注入／移除／路由邏輯：注入時不影響其他欄位、移除時會從序列化後的 JSON 中剔除該欄位，路由邏輯則會跳過 `sourceScopeId` 無效或缺失的群組 |
-| `agentsWindow.test.ts` | 以實際暫存資料夾測試 Agents Window 命令：資料夾與群組選擇、建立／重新命名／加入檔案、含子群組的路徑與上下文複製、輸入期間發生的變更，以及僅限編輯器的命令 |
+| `groupsPanel.test.ts` | Agents Window 面板的主機端（使用假的 webview）：自動開啟、保留展開與選取狀態、傳給命令的參數、拒絕選單上沒有的命令，以及將拖放交給側邊欄的控制器 |
+| `panelMenu.test.ts` | 從 `package.json` 讀取側邊欄選單：`when` 條件（manifest 中的每一條都必須支援）、順序、分隔線、子選單、多選，以及每個按鈕都有圖示 |
+| `workspaceFolders.test.ts` | 在 Agents Window 面板改選的資料夾：範圍、相對路徑、排除 VS Code 內部的工作區檔，以及含 `#`、`%`、`?` 的檔名 |
 | `groupManagerConcurrency.test.ts` | 四個程序同時寫入同一份設定不會遺失群組；過期的儲存會被拒絕、遺留的鎖會被接手，暫時無法讀取的檔案不會被重設 |
 | `groupMerge.test.ts` | 群組三方合併：新增、刪除、欄位衝突、檔案清單、書籤、中繼資料、順序，以及失去父群組的子群組 |
 | `mcpServerWorkspace.test.ts` | 以 stdio 執行打包後的 MCP 伺服器：Roots 解碼與變更、不沿用先前工作階段的資料夾、`--pin-workspace`、`get_group`，以及兩個伺服器同時寫入 |
@@ -187,6 +190,16 @@ AI 上下文」的流程，並帶有可見的點擊漣漪提示，最後產生
 `test-results/demo-raw.mp4`，用於製作 README／行銷素材。它不會作為
 `test:ui` 的一部分執行，也不對正確性做任何有意義的斷言——請勿將這裡的
 失敗視為回歸訊號，也不要為它加入真正的覆蓋率斷言。
+
+## Agents Window 套件（`src/test/agents/`）
+
+VS Code 不會在 Agents Window 顯示擴充功能的檢視，因此 VirtualTabs 在那裡以 webview 分頁繪製樹狀清單。`vscode-extension-tester` 無法開啟該視窗，所以本套件直接啟動已安裝的 VS Code（可用 `VSCODE_PATH` 指定其他版本），並透過 Chrome DevTools Protocol 操作。需要 Node 22 以上，約需兩分半鐘，不在 CI 中執行。
+
+- `run.mjs` 將測試分為 `window`、`groups`、`files`、`input`、`copy`、`parity` 六個部分。最多同時執行三個，各自使用獨立的 VS Code、暫存設定檔、家目錄與工作區。
+- `parity` 以同一組群組分別開啟編輯器視窗與 Agents Window，逐項比對側邊欄與面板的右鍵選單。
+- 完整執行時，側邊欄選單中若有任何命令沒有被測試用到，就會失敗。例外列在 `run.mjs` 結尾：只在多個資料夾時出現的範圍標頭，以及會開啟系統視窗的「在檔案總管中顯示」。
+- `copy` 部分會使用系統剪貼簿，結束時還原原本的文字。
+- 失敗時會保留暫存資料夾與當下的畫面截圖。
 
 ## 已知限制
 

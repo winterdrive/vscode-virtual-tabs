@@ -5,6 +5,7 @@ import { TempFileItem, TempFolderItem, BookmarkItem, EditorGroupItem, ScopeHeade
 import { I18n } from './i18n';
 import { FileSorter } from './core/FileSorter';
 import { AutoGrouper } from './core/AutoGrouper';
+import { getFolders } from './core/WorkspaceFolders';
 import { BookmarkManager } from './core/BookmarkManager';
 import { FileMetaManager } from './core/FileMetaManager';
 import { GroupManager, OptimisticLockError } from './core/GroupManager';
@@ -230,7 +231,7 @@ export class TempFoldersProvider implements vscode.TreeDataProvider<vscode.TreeI
         this._onDidChangeTreeData.fire(undefined);
     }
 
-    private computeHasScopeHeaders(): boolean {
+    computeHasScopeHeaders(): boolean {
         const isFiltered = this.activeScopeIds.size > 0;
         if (isFiltered) {
             const visibleScopes = this.configScopes.filter(s => this.activeScopeIds.has(s.id));
@@ -814,7 +815,7 @@ export class TempFoldersProvider implements vscode.TreeDataProvider<vscode.TreeI
     }
 
     private getWorkspaceRootPath(): string | undefined {
-        const workspaceFolder = vscode.workspace.workspaceFolders?.[0];
+        const workspaceFolder = getFolders()[0];
         return workspaceFolder?.uri.fsPath;
     }
 

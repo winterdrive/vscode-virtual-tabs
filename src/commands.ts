@@ -9,9 +9,11 @@ import { matchesStoredFileEntry } from './core/FileEntryMatcher';
 import { TempGroup } from './types';
 import { executeWithConfirmation, getAllFilesInGroupRecursive } from './util';
 import { SkillGenerator } from './mcp/SkillGenerator';
+import { GroupsPanel } from './groupsPanel';
 import { McpConfigPanel } from './mcp/McpConfigPanel';
 import { SendToManager } from './sendTo';
 import { groupItemsByGroupIdx } from './core/GroupFileTargets';
+import { asRelativePath, getFolders } from './core/WorkspaceFolders';
 import { getFileExtension } from './core/FileExtension';
 import { formatFileContext, getGroupPath } from './groupContext';
 
@@ -50,7 +52,7 @@ function getExecutionCwd(uri: vscode.Uri): string {
     if (folder) {
         return folder.uri.fsPath;
     }
-    const firstFolder = vscode.workspace.workspaceFolders?.[0];
+    const firstFolder = getFolders()[0];
     if (firstFolder) {
         return firstFolder.uri.fsPath;
     }
@@ -245,6 +247,26 @@ export function registerCommands(
     stableMcpPath?: string,
     treeView?: vscode.TreeView<vscode.TreeItem>
 ): void {
+    context.subscriptions.push(vscode.commands.registerCommand('virtualTabs.openGroupsPanel', () =>
+        treeView instanceof GroupsPanel ? treeView.open() : vscode.commands.executeCommand('virtualTabsView.focus')));
+
+    // Dragging from the Explorer is not possible everywhere (e.g. in the Agents Window), so offer a file picker too
+    context.subscriptions.push(vscode.commands.registerCommand('virtualTabs.addFiles', async (item?: TempFolderItem) => {
+        const target = resolveGroupItem(item, provider);
+        const group = target && provider.groups[target.groupIdx];
+        if (!group || group.builtIn) {
+            vscode.window.showInformationMessage(I18n.getMessage('message.pleaseSelectGroup'));
+            return;
+        }
+        const uris = await vscode.window.showOpenDialog({
+            canSelectFiles: true, canSelectFolders: false, canSelectMany: true,
+            defaultUri: provider.configScopes.find(scope => scope.id === group.sourceScopeId)?.uri
+        });
+        // The groups may have been reloaded while the dialog was open
+        const groupIdx = provider.groups.findIndex(g => g.id === group.id);
+        if (uris?.length && groupIdx >= 0) provider.addFilesToGroup(groupIdx, uris.map(uri => uri.toString()));
+    }));
+
     // Run executable file in terminal (explicit action via inline button)
     context.subscriptions.push(vscode.commands.registerCommand('virtualTabs.runFile', async (target?: FileCommandTarget) => {
         const uri = getFileUri(target);
@@ -551,8 +573,10 @@ export function registerCommands(
             }
         });
 
-        if (newName && newName !== group.name) {
-            group.name = newName;
+        // The groups may have been reloaded while the prompt was open
+        const current = provider.groups.find(g => g.id === group.id);
+        if (newName && current && newName !== current.name) {
+            current.name = newName;
             provider.refresh();
         }
     }));
@@ -582,7 +606,7 @@ export function registerCommands(
 
         const message = filesToRemove.length > 1
             ? I18n.getMessage('confirm.deleteFiles', filesToRemove.length.toString())
-            : I18n.getMessage('confirm.deleteFile', vscode.workspace.asRelativePath(item.uri));
+            : I18n.getMessage('confirm.deleteFile', asRelativePath(item.uri));
 
         await executeWithConfirmation(
             message,
@@ -720,7 +744,7 @@ export function registerCommands(
 
         const processItem = (i: TempFileItem | TempFolderItem) => {
             if (i instanceof TempFileItem) {
-                results.add(vscode.workspace.asRelativePath(i.uri));
+                results.add(asRelativePath(i.uri));
             } else if (i && 'groupIdx' in i && typeof i.groupIdx === 'number') {
                 const group = provider.groups[i.groupIdx];
                 if (group && group.id) {
@@ -728,7 +752,7 @@ export function registerCommands(
                     allFiles.forEach(uriStr => {
                         try {
                             const uri = vscode.Uri.parse(uriStr);
-                            results.add(vscode.workspace.asRelativePath(uri));
+                            results.add(asRelativePath(uri));
                         } catch { }
                     });
                 }
@@ -825,7 +849,7 @@ export function registerCommands(
 
         const message = filesToRemove.length > 1
             ? I18n.getMessage('confirm.removeFiles', filesToRemove.length.toString())
-            : I18n.getMessage('confirm.removeFile', vscode.workspace.asRelativePath(filesToRemove[0].uri));
+            : I18n.getMessage('confirm.removeFile', asRelativePath(filesToRemove[0].uri));
 
         await executeWithConfirmation(
             message,
@@ -1353,7 +1377,7 @@ export function registerCommands(
                     const group = provider.groups[item.groupIdx];
                     contextTitle = `Context from Group: ${group?.name}`;
                 } else if (isFileItem(item)) {
-                    contextTitle = `Context from File: ${vscode.workspace.asRelativePath(item.uri)}`;
+                    contextTitle = `Context from File: ${asRelativePath(item.uri)}`;
                 } else if (isBookmarkItem(item)) {
                     contextTitle = `Context from Bookmark: ${item.label}`;
                 }
@@ -1433,7 +1457,7 @@ export function registerCommands(
             // 2. Generate labels for Files and Bookmarks
             itemsToProcess.forEach(item => {
                 if (isFileItem(item)) {
-                    const label = vscode.workspace.asRelativePath(item.uri);
+                    const label = asRelativePath(item.uri);
                     const isDeduped = selectedGroupFiles.has(item.uri.toString());
                     if (isDeduped) {
                         titleLines.push(`- **File**: \`${label}\` (Deduplicated)`);
@@ -1442,7 +1466,7 @@ export function registerCommands(
                     }
                 } else if (isBookmarkItem(item)) {
                     // For bookmarks, we format nicely: File (Line X) - Label
-                    const relativePath = vscode.workspace.asRelativePath(item.fileUri);
+                    const relativePath = asRelativePath(item.fileUri);
                     const lineInfo = `Line ${item.bookmark.line + 1}`;
                     const bookmarkLabel = item.bookmark.label ? ` - *${item.bookmark.label.replace(/\n/g, ' ')}*` : '';
                     titleLines.push(`- **Bookmark**: \`${relativePath}\` (${lineInfo})${bookmarkLabel}`);
@@ -1523,7 +1547,7 @@ export function registerCommands(
                     const uri = vscode.Uri.parse(uriStr);
                     content += await formatFileContext(
                         uri,
-                        vscode.workspace.asRelativePath(uri),
+                        asRelativePath(uri),
                         Array.from(filesToProcessMap.get(uriStr) ?? [])
                     );
 
@@ -1548,7 +1572,7 @@ export function registerCommands(
                         // Fix A: Use openTextDocument
                         const doc = await vscode.workspace.openTextDocument(uri);
                         const totalLines = doc.lineCount;
-                        const relativePath = vscode.workspace.asRelativePath(uri);
+                        const relativePath = asRelativePath(uri);
 
                         // Prepare ranges
                         const ranges = bookmarkItems.map(bm => ({
@@ -1625,7 +1649,7 @@ export function registerCommands(
 
             const paths = group.files.map(uriStr => {
                 try {
-                    return vscode.workspace.asRelativePath(vscode.Uri.parse(uriStr));
+                    return asRelativePath(vscode.Uri.parse(uriStr));
                 } catch {
                     return uriStr;
                 }

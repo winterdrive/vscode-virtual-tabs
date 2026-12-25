@@ -180,13 +180,7 @@
     "agents.browse": "選擇其他資料夾…",
     "agents.pickFolder": "選擇這個工作階段的資料夾或 worktree",
     "agents.localOnly": "僅支援本機資料夾。",
-    "agents.noGroups": "{0} 沒有群組",
-    "agents.fileCount": "{0} 個檔案",
-    "agents.pickGroup": "選擇群組",
-    "agents.groupSaved": "群組「{0}」已儲存至 {1}",
-    "agents.filesAdded": "已加入 {0} 個檔案，{1} 個已在群組中，{2} 個不在所選資料夾內",
-    "agents.contextCopied": "已複製上下文（{0} KB）。請貼到對話中，確認內容後再送出。",
-    "agents.conflict": "群組已被其他視窗或 Agent 變更，請再試一次。",
     "agents.failed": "VirtualTabs：{0}",
-    "agents.editorOnly": "此 VirtualTabs 命令需要側邊欄或編輯器分頁，請在編輯器視窗中使用。"
+    "agents.panel.title": "VirtualTabs 群組",
+    "agents.panel.changeFolder": "變更資料夾"
 }

@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { getFolders } from '../core/WorkspaceFolders';
 import * as path from 'path';
 import * as fs from 'fs';
 import { I18n } from '../i18n';
@@ -16,8 +17,8 @@ export class SkillGenerator {
     }
 
     public static async generateSkill(context: vscode.ExtensionContext): Promise<SkillGenerationResult> {
-        const workspaceFolders = vscode.workspace.workspaceFolders;
-        if (!workspaceFolders || workspaceFolders.length === 0) {
+        const workspaceFolders = getFolders();
+        if (workspaceFolders.length === 0) {
             vscode.window.showErrorMessage(I18n.getMessage('message.noWorkspaceFound') || 'No workspace opened.');
             return { status: 'no_workspace' };
         }

@@ -83,6 +83,15 @@
         },
         "commands": [
             {
+                "command": "virtualTabs.openGroupsPanel",
+                "title": "%command.openGroupsPanel.title%",
+                "category": "VirtualTabs"
+            },
+            {
+                "command": "virtualTabs.addFiles",
+                "title": "%command.addFiles.title%"
+            },
+            {
                 "command": "virtualTabs.addGroup",
                 "title": "%command.addGroup.title%",
                 "icon": "$(new-folder)",
@@ -360,6 +369,10 @@
         "menus": {
             "commandPalette": [
                 {
+                    "command": "virtualTabs.openGroupsPanel",
+                    "when": "isSessionsWindow"
+                },
+                {
                     "command": "virtualTabs.showMcpConfig",
                     "when": "true"
                 }
@@ -421,6 +434,11 @@
                     "command": "virtualTabs.moveGroupDown",
                     "when": "view == virtualTabsView && viewItem == virtualTabsGroup",
                     "group": "3_organize@0.1"
+                },
+                {
+                    "command": "virtualTabs.addFiles",
+                    "when": "view == virtualTabsView && viewItem == virtualTabsGroup",
+                    "group": "2_files@0"
                 },
                 {
                     "command": "virtualTabs.openAllFiles",
@@ -689,7 +707,7 @@
             {
                 "command": "virtualTabs.renameGroup",
                 "key": "f2",
-                "when": "focusedView == virtualTabsView && listFocus"
+                "when": "focusedView == virtualTabsView && listFocus || activeWebviewPanelId == 'virtualTabsGroups'"
             },
             {
                 "command": "virtualTabs.moveFileUp",
@@ -707,6 +725,7 @@
         "test": "tsc -p ./ && jest --runInBand",
         "test:coverage": "jest --runInBand --coverage",
         "test:properties": "jest --runInBand src/test/properties",
+        "test:agents": "tsc -p ./ && node src/test/agents/run.mjs",
         "test:ui:setup": "extest setup-tests",
         "test:ui": "tsc -p tsconfig.test.ui.json && extest setup-and-run \"out/test/ui/**/*.test.js\" -e \".vscode-test/extensions\" -r \"test-resources/multi-root/virtual-tabs.code-workspace\" -c 1.96.0",
         "test:ui:demo": "node src/test/ui/demo/write-demo-settings.cjs && tsc -p tsconfig.test.ui.json && node -e \"const fs=require('fs');const p=require('path').join(require('os').tmpdir(),'test-resources','settings');if(fs.existsSync(p))fs.rmSync(p,{recursive:true,force:true})\" && extest setup-and-run \"out/test/ui/demo/groupOrganize.demo.js\" -e \".vscode-test/extensions\" -r \"test-resources/demo-workspace\" -c 1.96.0 -o \"test-results/demo-vscode-settings.generated.json\"",
