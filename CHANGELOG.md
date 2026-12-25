@@ -2,6 +2,17 @@
 
 All notable changes to the "VirtualTabs" extension will be documented in this file.
 
+## [0.21.0] - Agents Window & Safe Concurrent Changes (pre-release) - 2026-12-25
+
+- **feat(agents):** VirtualTabs works in the VS Code Agents Window. The groups of the session's folder open in a tab next to Changes and Files, with the sidebar's menus, buttons, multi-select, keyboard navigation, drag and drop, bookmarks and Currently Open Files, plus a button to switch folder or worktree. The tab opens by itself when the folder has groups; once closed, it stays closed until **VirtualTabs: Open Groups Panel** is run. File-type icons and Git status colors appear only in the sidebar ([#183](https://github.com/winterdrive/vscode-virtual-tabs/pull/183), [#184](https://github.com/winterdrive/vscode-virtual-tabs/pull/184), for [#181](https://github.com/winterdrive/vscode-virtual-tabs/issues/181)).
+- **feat(groups):** new **Add Files...** entry in the group right-click menu, in both windows ([#184](https://github.com/winterdrive/vscode-virtual-tabs/pull/184)).
+- **feat(mcp):** `--pin-workspace` keeps an MCP server in one folder. Linked git worktrees count as their own workspace, also in the CLI. A new `get_group` tool reads one group, and tool results name the `workspaceRoot` they apply to ([#183](https://github.com/winterdrive/vscode-virtual-tabs/pull/183)).
+- **fix(storage):** changes made at the same time by the editor, MCP servers and the CLI are merged instead of one overwriting the other, and `virtualTab.json` is replaced in one step so a reader never sees a half-written file ([#183](https://github.com/winterdrive/vscode-virtual-tabs/pull/183)).
+- **fix(groups):** on Windows, Close All Group Files closes files of groups reloaded from disk, and Paste no longer adds the same file twice ([#183](https://github.com/winterdrive/vscode-virtual-tabs/pull/183)).
+- **fix(groups):** files with `%`, `#` or `?` in their name open and save correctly ([#184](https://github.com/winterdrive/vscode-virtual-tabs/pull/184)).
+- **fix(mcp):** workspace folders with encoded characters in their path are recognized, and a client that reports no folders clears the previous one ([#183](https://github.com/winterdrive/vscode-virtual-tabs/pull/183)).
+- **chore(deps):** update `cross-spawn` and `hono` in `mcp-server` ([#185](https://github.com/winterdrive/vscode-virtual-tabs/pull/185)).
+
 ## [0.19.1] - Symlink Drops & Dependency Updates (pre-release) - 2026-12-23
 
 - **fix(dragAndDrop):** symlinked files and folders dropped from outside VS Code are added to the group instead of being skipped silently. Links that point back to a parent folder are expanded only once; on non-local file systems, linked folders inside a dropped folder are still skipped ([#124](https://github.com/winterdrive/vscode-virtual-tabs/pull/124)).
