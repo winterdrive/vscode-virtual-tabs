@@ -122,3 +122,33 @@ test('servers of two sessions can write to the same folder at once', async () =>
     expect(saved).toHaveLength(results.filter(r => r.success).length);
     expect(saved.length).toBeGreaterThan(8);
 }, 30000);
+
+test('describes tool parameters with their real types, and only the needed ones as required', async () => {
+    const { client } = await connect(['--workspace-root', a]);
+    const tools = Object.fromEntries((await client.listTools()).tools.map(tool => [tool.name, tool.inputSchema]));
+
+    expect(tools.create_group).toMatchObject({
+        type: 'object',
+        properties: { name: { type: 'string' }, files: { type: 'array', items: { type: 'string' } } },
+        required: ['name']
+    });
+    expect(tools.create_bookmark.properties?.line).toMatchObject({ type: 'number', description: expect.any(String) });
+    expect(tools.move_group.properties?.direction).toMatchObject({ type: 'string', enum: ['up', 'down'] });
+    expect(tools.append_group_to_json.properties?.files).toMatchObject({
+        anyOf: [{ type: 'array', items: { type: 'string' } }, { type: 'string' }]
+    });
+    expect(tools.explore_project.required ?? []).toEqual([]);
+    expect(tools.list_groups).toEqual({ type: 'object', properties: {} });
+}, 30000);
+
+test('accepts numbers and lists sent as text', async () => {
+    for (const name of ['a.ts', 'b.ts']) fs.writeFileSync(path.join(a, name), 'one\ntwo\n');
+    const { call } = await connect(['--workspace-root', a]);
+    const groupId = (await call('create_group', { name: 'G' })).data.group.id;
+
+    expect((await call('add_files_to_group', { groupId, files: '["a.ts"]' })).data.added).toEqual(['a.ts']);
+    const bookmark = { groupId, filePath: 'a.ts', label: 'x' };
+    expect((await call('create_bookmark', { ...bookmark, line: '1' })).data.line).toBe(1);
+    expect((await call('create_bookmark', { ...bookmark, line: '' })).success).toBe(false);
+    expect((await call('explore_project', { extension: 'ts', maxResults: '1' })).data.files).toHaveLength(1);
+}, 30000);

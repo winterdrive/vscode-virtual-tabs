@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 /**
  * Shared parameter-normalisation helpers for MCP tool handlers.
  *
@@ -46,10 +48,10 @@ export function coerceArgs(args: Record<string, unknown>, schema: Record<string,
 
   for (const [key, zodType] of Object.entries(schema)) {
     if (result[key] === undefined) continue;
-    const typeName = getZodTypeName(zodType);
+    const type = unwrap(zodType);
 
     // Coerce string → number
-    if (typeName === 'ZodNumber' && typeof result[key] === 'string') {
+    if (type instanceof z.ZodNumber && typeof result[key] === 'string' && result[key].trim() !== '') {
       const num = Number(result[key]);
       if (!Number.isNaN(num)) {
         result[key] = num;
@@ -57,7 +59,7 @@ export function coerceArgs(args: Record<string, unknown>, schema: Record<string,
     }
 
     // Coerce string → array (JSON-encoded)
-    if (typeName === 'ZodArray' && typeof result[key] === 'string') {
+    if (type instanceof z.ZodArray && typeof result[key] === 'string') {
       try {
         const parsed = JSON.parse(result[key] as string);
         if (Array.isArray(parsed)) {
@@ -71,12 +73,7 @@ export function coerceArgs(args: Record<string, unknown>, schema: Record<string,
   return result;
 }
 
-/** Extract the Zod typeName, unwrapping Optional/Default wrappers. */
-function getZodTypeName(zodType: unknown): string {
-  const def = (zodType as Record<string, unknown>)?._def as Record<string, unknown> | undefined;
-  const typeName = (def?.typeName as string) ?? '';
-  if (typeName === 'ZodOptional' || typeName === 'ZodDefault') {
-    return getZodTypeName(def?.innerType);
-  }
-  return typeName;
+/** The type inside Optional and Default wrappers. */
+function unwrap(type: unknown): unknown {
+  return type instanceof z.ZodOptional || type instanceof z.ZodDefault ? unwrap(type.unwrap()) : type;
 }

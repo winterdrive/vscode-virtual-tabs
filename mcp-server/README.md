@@ -221,7 +221,7 @@ mcp-server/
 │   ├── server.ts          # Core: registers Tools, Prompts, Resources, Logging, Roots
 │   ├── managers/          # Thin wrappers over src/core/ (shared library)
 │   ├── tools/             # MCP tool handler classes
-│   └── utils/             # Utility functions (zodToJsonSchema, PathUtils)
+│   └── utils/             # Utility functions (normalizeParams, PathUtils)
 ├── dist/                  # Compiled output (bundled into dist/mcp/index.js via esbuild)
 ├── package.json
 └── tsconfig.json
